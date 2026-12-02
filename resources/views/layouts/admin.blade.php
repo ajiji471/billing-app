@@ -15,6 +15,10 @@
         </span>
         <nav class="mt-6 flex flex-col gap-1">
             <a
+                href="{{ route('dashboard') }}"
+                class="flex min-h-11 items-center rounded-lg px-3 text-sm {{ request()->routeIs('dashboard') ? 'bg-surface-2 text-fg' : 'text-muted' }}"
+            >Dashboard</a>
+            <a
                 href="{{ route('pendaftaran.index') }}"
                 class="flex min-h-11 items-center rounded-lg px-3 text-sm {{ request()->routeIs('pendaftaran.*') ? 'bg-surface-2 text-fg' : 'text-muted' }}"
             >Pendaftaran</a>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\AdminLogin;
+use App\Livewire\Dashboard;
 use App\Livewire\KonfirmasiPemasangan;
 use App\Livewire\PendaftaranDetail;
 use App\Livewire\PendaftaranIndex;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     $user = auth()->user();
 
-    return redirect()->route($user?->isAdmin() ? 'pendaftaran.index' : 'login');
+    return redirect()->route($user?->isAdmin() ? 'dashboard' : 'login');
 })->name('home');
 
 Route::get('/login', AdminLogin::class)->name('login');
@@ -27,6 +28,7 @@ Route::post('/logout', function () {
 })->middleware('auth')->name('logout');
 
 Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/dashboard', Dashboard::class)->name('dashboard');
     Route::get('/pendaftaran', PendaftaranIndex::class)->name('pendaftaran.index');
     Route::get('/pendaftaran/{customer}', PendaftaranDetail::class)->name('pendaftaran.detail');
 });

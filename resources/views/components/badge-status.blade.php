@@ -9,6 +9,10 @@
         'overdue' => 'bg-warning/15 text-warning border-warning/30',
         'stopped' => 'bg-surface-2 text-muted border-border',
         'rejected' => 'bg-danger/15 text-danger border-danger/30',
+        'paid' => 'bg-success/15 text-success border-success/30',
+        'unpaid' => 'bg-warning/15 text-warning border-warning/30',
+        'pending_verification' => 'bg-info/15 text-info border-info/30',
+        'terlambat' => 'bg-danger/15 text-danger border-danger/30',
     ];
     $class = $map[$status] ?? 'bg-surface-2 text-muted border-border';
 @endphp
