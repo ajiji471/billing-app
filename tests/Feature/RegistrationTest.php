@@ -1,0 +1,222 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\AdminLogin;
+use App\Livewire\KonfirmasiPemasangan;
+use App\Livewire\PendaftaranDetail;
+use App\Livewire\PendaftaranIndex;
+use App\Livewire\RegisterWizard;
+use App\Models\Customer;
+use App\Models\OtpCode;
+use App\Models\Package;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class RegistrationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function package(): Package
+    {
+        return Package::create(['name' => 'Paket 10M', 'speed' => '10 Mbps', 'price' => 150000]);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => 'admin', 'phone' => '6281111111111']);
+    }
+
+    private function otpFor(string $phone, string $code = '123456', string $purpose = 'register'): void
+    {
+        OtpCode::create([
+            'phone' => $phone,
+            'purpose' => $purpose,
+            'code_hash' => hash('sha256', $code),
+            'expires_at' => now()->addMinutes(5),
+        ]);
+    }
+
+    public function test_full_registration_creates_pending_customer(): void
+    {
+        $pkg = $this->package();
+
+        Livewire::test(RegisterWizard::class)
+            ->set('name', 'Budi Santoso')
+            ->set('phone', '081234567890')
+            ->call('sendCode');
+
+        $this->otpFor('6281234567890');
+
+        Livewire::test(RegisterWizard::class, ['step' => 1, 'name' => 'Budi Santoso', 'phone' => '081234567890', 'codeSent' => true])
+            ->set('code', '123456')
+            ->call('verifyCode')
+            ->assertSet('otpVerified', true)
+            ->call('nextStep')
+            ->assertSet('step', 2)
+            ->set('address', 'Jl. Merdeka No. 12')
+            ->set('packageId', $pkg->id)
+            ->set('notes', 'Dekat masjid')
+            ->call('nextStep')
+            ->assertSet('step', 3)
+            ->call('submit')
+            ->assertSet('submitted', true);
+
+        $this->assertDatabaseHas('users', ['phone' => '6281234567890', 'role' => 'customer']);
+        $this->assertDatabaseHas('customers', ['status' => 'pending', 'package_id' => $pkg->id, 'address' => 'Jl. Merdeka No. 12']);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'registered']);
+    }
+
+    public function test_wrong_otp_rejected_and_attempt_counted(): void
+    {
+        $this->otpFor('6281234567890');
+
+        Livewire::test(RegisterWizard::class, ['phone' => '081234567890'])
+            ->set('code', '999999')
+            ->call('verifyCode')
+            ->assertSet('otpVerified', false)
+            ->assertHasErrors('code');
+
+        $this->assertSame(1, OtpCode::where('phone', '6281234567890')->first()->attempts);
+    }
+
+    public function test_duplicate_phone_rejected(): void
+    {
+        User::factory()->create(['phone' => '6281234567890']);
+
+        Livewire::test(RegisterWizard::class)
+            ->set('phone', '081234567890')
+            ->call('sendCode')
+            ->assertHasErrors('phone');
+    }
+
+    public function test_admin_can_approve_then_mark_installed(): void
+    {
+        $admin = $this->admin();
+        $customer = Customer::create([
+            'package_id' => $this->package()->id,
+            'phone' => '6281234567890',
+            'address' => 'Jl. A',
+            'status' => 'pending',
+            'install_token' => 'tok-abc',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranDetail::class, ['customer' => $customer])
+            ->call('approve')
+            ->assertSet('customer.status', 'approved');
+
+        $this->assertDatabaseHas('customers', ['id' => $customer->id, 'status' => 'approved']);
+        $this->assertDatabaseHas('activity_logs', ['actor_id' => $admin->id, 'action' => 'approved']);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranDetail::class, ['customer' => $customer->fresh()])
+            ->call('markInstalled');
+
+        $this->assertDatabaseHas('customers', ['id' => $customer->id, 'status' => 'active']);
+        $this->assertNotNull(Customer::find($customer->id)->start_date);
+    }
+
+    public function test_admin_can_reject_with_reason(): void
+    {
+        $admin = $this->admin();
+        $customer = Customer::create([
+            'package_id' => $this->package()->id,
+            'phone' => '6281234567890',
+            'address' => 'Jl. A',
+            'status' => 'pending',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranDetail::class, ['customer' => $customer])
+            ->set('rejectReason', 'Di luar area jangkauan')
+            ->call('reject');
+
+        $this->assertDatabaseHas('customers', ['id' => $customer->id, 'status' => 'rejected', 'reject_reason' => 'Di luar area jangkauan']);
+    }
+
+    public function test_reject_requires_reason(): void
+    {
+        $admin = $this->admin();
+        $customer = Customer::create([
+            'package_id' => $this->package()->id,
+            'phone' => '6281234567890',
+            'address' => 'Jl. A',
+            'status' => 'pending',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranDetail::class, ['customer' => $customer])
+            ->call('reject')
+            ->assertHasErrors('rejectReason');
+    }
+
+    public function test_install_confirmation_by_token(): void
+    {
+        $customer = Customer::create([
+            'package_id' => $this->package()->id,
+            'phone' => '6281234567890',
+            'address' => 'Jl. A',
+            'status' => 'approved',
+            'install_token' => 'tok-valid',
+        ]);
+
+        Livewire::test(KonfirmasiPemasangan::class, ['token' => 'tok-valid'])
+            ->call('confirm')
+            ->assertSet('done', true);
+
+        $this->assertDatabaseHas('customers', ['id' => $customer->id, 'status' => 'active']);
+    }
+
+    public function test_invalid_install_token_shows_invalid(): void
+    {
+        Livewire::test(KonfirmasiPemasangan::class, ['token' => 'salah'])
+            ->assertSet('invalid', true);
+    }
+
+    public function test_guest_cannot_access_pendaftaran(): void
+    {
+        $this->get(route('pendaftaran.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_customer_role_forbidden_on_pendaftaran(): void
+    {
+        $customer = User::factory()->create(['role' => 'customer', 'phone' => '6281234567891']);
+
+        $this->actingAs($customer)->get(route('pendaftaran.index'))->assertForbidden();
+    }
+
+    public function test_pendaftaran_list_shows_filtered_status(): void
+    {
+        $admin = $this->admin();
+        $pkg = $this->package();
+        Customer::create(['package_id' => $pkg->id, 'phone' => '6281234567890', 'address' => 'A', 'status' => 'pending']);
+        Customer::create(['package_id' => $pkg->id, 'phone' => '6281234567892', 'address' => 'B', 'status' => 'active']);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranIndex::class)
+            ->assertSee('6281234567890')
+            ->assertDontSee('6281234567892');
+    }
+
+    public function test_admin_can_login_with_otp(): void
+    {
+        $admin = $this->admin();
+
+        Livewire::test(AdminLogin::class)
+            ->set('phone', '081111111111')
+            ->call('sendCode')
+            ->assertSet('codeSent', true);
+
+        $this->otpFor('6281111111111', '123456', 'login');
+
+        Livewire::test(AdminLogin::class, ['phone' => '081111111111', 'codeSent' => true])
+            ->set('code', '123456')
+            ->call('verify')
+            ->assertRedirect(route('pendaftaran.index'));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+}

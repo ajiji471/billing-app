@@ -2,24 +2,24 @@
 
 namespace Database\Seeders;
 
+use App\Models\Package;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        User::create([
+            'name' => 'Pemilik Usaha',
+            'phone' => '6281288888888',
+            'password' => 'rahasia-admin',
+            'role' => 'admin',
+            'phone_verified_at' => now(),
         ]);
+
+        Package::create(['name' => 'Family 10 Mbps', 'speed' => '10 Mbps', 'price' => 150000]);
+        Package::create(['name' => 'Family 50 Mbps', 'speed' => '50 Mbps', 'price' => 250000]);
+        Package::create(['name' => 'Business 100 Mbps', 'speed' => '100 Mbps', 'price' => 500000, 'is_active' => false]);
     }
 }
