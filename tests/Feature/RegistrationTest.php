@@ -12,6 +12,7 @@ use App\Models\OtpCode;
 use App\Models\Package;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -46,14 +47,8 @@ class RegistrationTest extends TestCase
         Livewire::test(RegisterWizard::class)
             ->set('name', 'Budi Santoso')
             ->set('phone', '081234567890')
-            ->call('sendCode');
-
-        $this->otpFor('6281234567890');
-
-        Livewire::test(RegisterWizard::class, ['step' => 1, 'name' => 'Budi Santoso', 'phone' => '081234567890', 'codeSent' => true])
-            ->set('code', '123456')
-            ->call('verifyCode')
-            ->assertSet('otpVerified', true)
+            ->set('password', 'rahasia123')
+            ->set('password_confirmation', 'rahasia123')
             ->call('nextStep')
             ->assertSet('step', 2)
             ->set('address', 'Jl. Merdeka No. 12')
@@ -65,21 +60,33 @@ class RegistrationTest extends TestCase
             ->assertSet('submitted', true);
 
         $this->assertDatabaseHas('users', ['phone' => '6281234567890', 'role' => 'customer']);
+        $this->assertTrue(Hash::check('rahasia123', User::where('phone', '6281234567890')->first()->password));
         $this->assertDatabaseHas('customers', ['status' => 'pending', 'package_id' => $pkg->id, 'address' => 'Jl. Merdeka No. 12']);
         $this->assertDatabaseHas('activity_logs', ['action' => 'registered']);
     }
 
-    public function test_wrong_otp_rejected_and_attempt_counted(): void
+    public function test_registration_requires_matching_password(): void
     {
-        $this->otpFor('6281234567890');
+        Livewire::test(RegisterWizard::class)
+            ->set('name', 'Budi Santoso')
+            ->set('phone', '081234567890')
+            ->set('password', 'rahasia123')
+            ->set('password_confirmation', 'beda12345')
+            ->call('nextStep')
+            ->assertSet('step', 1)
+            ->assertHasErrors('password');
+    }
 
-        Livewire::test(RegisterWizard::class, ['phone' => '081234567890'])
-            ->set('code', '999999')
-            ->call('verifyCode')
-            ->assertSet('otpVerified', false)
-            ->assertHasErrors('code');
-
-        $this->assertSame(1, OtpCode::where('phone', '6281234567890')->first()->attempts);
+    public function test_registration_rejects_short_password(): void
+    {
+        Livewire::test(RegisterWizard::class)
+            ->set('name', 'Budi Santoso')
+            ->set('phone', '081234567890')
+            ->set('password', 'pendek')
+            ->set('password_confirmation', 'pendek')
+            ->call('nextStep')
+            ->assertSet('step', 1)
+            ->assertHasErrors('password');
     }
 
     public function test_duplicate_phone_rejected(): void
@@ -87,8 +94,12 @@ class RegistrationTest extends TestCase
         User::factory()->create(['phone' => '6281234567890']);
 
         Livewire::test(RegisterWizard::class)
+            ->set('name', 'Budi Santoso')
             ->set('phone', '081234567890')
-            ->call('sendCode')
+            ->set('password', 'rahasia123')
+            ->set('password_confirmation', 'rahasia123')
+            ->call('nextStep')
+            ->assertSet('step', 1)
             ->assertHasErrors('phone');
     }
 
