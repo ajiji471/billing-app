@@ -28,3 +28,6 @@ Thumbs.db
 
 # Dokumen harness & teknis — lokal saja, jangan di-upload
 .docs/
+
+# Qoder workspace local
+.qwen/
