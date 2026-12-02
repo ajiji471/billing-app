@@ -1,0 +1,6 @@
+# Dokumen harness & teknis — lokal saja, jangan di-upload
+.docs/
+
+# OS / editor
+Thumbs.db
+.DS_Store
