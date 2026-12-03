@@ -3,6 +3,7 @@
 use App\Livewire\AdminLogin;
 use App\Livewire\Dashboard;
 use App\Livewire\KonfirmasiPemasangan;
+use App\Livewire\PelangganIndex;
 use App\Livewire\PendaftaranDetail;
 use App\Livewire\PendaftaranIndex;
 use App\Livewire\RegisterWizard;
@@ -32,7 +33,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/pendaftaran', PendaftaranIndex::class)->name('pendaftaran.index');
     Route::get('/pendaftaran/{customer}', PendaftaranDetail::class)->name('pendaftaran.detail');
 
-    Route::view('/pelanggan', 'pages.placeholder', ['heading' => 'Pelanggan'])->name('customers.index');
+    Route::get('/pelanggan', PelangganIndex::class)->name('customers.index');
     Route::view('/paket', 'pages.placeholder', ['heading' => 'Paket'])->name('packages.index');
     Route::view('/tagihan', 'pages.placeholder', ['heading' => 'Tagihan'])->name('invoices.index');
     Route::view('/verifikasi', 'pages.placeholder', ['heading' => 'Verifikasi'])->name('verify.index');
