@@ -39,5 +39,8 @@ class SeederTest extends TestCase
                 ->count() - 2,
         );
         $this->assertSame(3, Payment::where('status', 'pending_verification')->count());
+        $this->assertSame(4, Customer::where('status', 'pending')->count());
+        $this->assertSame(1, Customer::where('status', 'approved')->count());
+        $this->assertSame(1, Customer::where('status', 'rejected')->count());
     }
 }

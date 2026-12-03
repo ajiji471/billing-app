@@ -13,7 +13,7 @@ class UserSeeder extends Seeder
         User::firstOrCreate(
             ['phone' => '6281288888888'],
             [
-                'name' => 'Budi Santoso',
+                'name' => 'Abdul Wahid',
                 'password' => 'rahasia-admin',
                 'role' => 'admin',
                 'phone_verified_at' => now(),

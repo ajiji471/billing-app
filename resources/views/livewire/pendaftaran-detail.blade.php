@@ -96,12 +96,14 @@
                 Tandai terpasang
             </button>
 
-            <div class="rounded-lg border border-border bg-surface p-4">
-                <p class="text-sm text-muted">Link konfirmasi pelanggan (bagikan via WA):</p>
-                <p class="mt-2 break-all rounded bg-surface-2 px-2 py-1.5 text-xs text-fg">
-                    {{ route('install.confirm', $customer->install_token) }}
-                </p>
-            </div>
+            @if ($customer->install_token)
+                <div class="rounded-lg border border-border bg-surface p-4">
+                    <p class="text-sm text-muted">Link konfirmasi pelanggan (bagikan via WA):</p>
+                    <p class="mt-2 break-all rounded bg-surface-2 px-2 py-1.5 text-xs text-fg">
+                        {{ route('install.confirm', $customer->install_token) }}
+                    </p>
+                </div>
+            @endif
         </div>
     @endif
 </div>

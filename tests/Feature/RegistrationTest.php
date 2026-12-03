@@ -161,7 +161,31 @@ class RegistrationTest extends TestCase
         Livewire::actingAs($admin)
             ->test(PendaftaranDetail::class, ['customer' => $customer])
             ->call('reject')
-            ->assertHasErrors('rejectReason');
+            ->assertHasErrors('rejectReason')
+            ->assertSee('Alasan penolakan wajib diisi.');
+    }
+
+    public function test_approve_generates_install_token_when_missing(): void
+    {
+        $admin = $this->admin();
+        $customer = Customer::create([
+            'package_id' => $this->package()->id,
+            'phone' => '6281234567890',
+            'address' => 'Jl. A',
+            'status' => 'pending',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(PendaftaranDetail::class, ['customer' => $customer])
+            ->call('approve');
+
+        $customer->refresh();
+
+        $this->assertNotNull($customer->install_token);
+        $this->actingAs($admin)
+            ->get(route('pendaftaran.detail', $customer))
+            ->assertOk()
+            ->assertSee(route('install.confirm', $customer->install_token));
     }
 
     public function test_install_confirmation_by_token(): void

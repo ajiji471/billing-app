@@ -9,12 +9,23 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
-    /** Data dummy dashboard (plan-03) — idempoten: lewati bila invoice sudah ada. */
+    /** Data dummy dashboard (plan-03) — idempoten: lewati invoice bila sudah ada. */
     public function run(): void
     {
+        $packages = [
+            '10' => Package::firstOrCreate(['name' => 'Family 10 Mbps'], ['speed' => '10 Mbps', 'price' => 100000]),
+            '20' => Package::firstOrCreate(['name' => 'Home 20 Mbps'], ['speed' => '20 Mbps', 'price' => 200000]),
+            '30' => Package::firstOrCreate(['name' => 'Home 30 Mbps'], ['speed' => '30 Mbps', 'price' => 250000]),
+            '50' => Package::firstOrCreate(['name' => 'Family 50 Mbps'], ['speed' => '50 Mbps', 'price' => 250000]),
+        ];
+
+        // Selalu jalan (idempoten) supaya alur verifikasi pendaftaran bisa dicek tanpa reset data.
+        $this->seedRegistrations($packages);
+
         if (Invoice::exists()) {
             return;
         }
@@ -23,14 +34,7 @@ class DatabaseSeeder extends Seeder
             ['phone' => '6281288888888'],
             ['name' => 'Abdul Wahid', 'password' => 'rahasia-admin', 'role' => 'admin', 'phone_verified_at' => now()],
         );
-        $admin->update(['name' => 'Budi Santoso']);
-
-        $packages = [
-            '10' => Package::firstOrCreate(['name' => 'Family 10 Mbps'], ['speed' => '10 Mbps', 'price' => 100000]),
-            '20' => Package::firstOrCreate(['name' => 'Home 20 Mbps'], ['speed' => '20 Mbps', 'price' => 200000]),
-            '30' => Package::firstOrCreate(['name' => 'Home 30 Mbps'], ['speed' => '30 Mbps', 'price' => 250000]),
-            '50' => Package::firstOrCreate(['name' => 'Family 50 Mbps'], ['speed' => '50 Mbps', 'price' => 250000]),
-        ];
+        $admin->update(['name' => 'Abdul Wahid']);
 
         $monthStart = now()->startOfMonth();
         $monthEnd = now()->endOfMonth();
@@ -171,5 +175,45 @@ class DatabaseSeeder extends Seeder
         }
 
         Setting::firstOrCreate(['key' => 'midtrans_fee'], ['value' => '0']);
+    }
+
+    /**
+     * Pendaftar dummy untuk menguji halaman verifikasi pendaftaran (plan-02).
+     *
+     * @param  array<string, Package>  $packages
+     */
+    private function seedRegistrations(array $packages): void
+    {
+        $rows = [
+            ['Dian Permata', '6285710000001', '20', 'pending', 'Jl. Cihampelas No. 45, Bandung', -6.8971, 107.6042, 'Rumah cat putih, dekat warung Bu Ani'],
+            ['Rizky Maulana', '6285710000002', '10', 'pending', 'Jl. Sukajadi No. 12, Bandung', -6.8905, 107.5907, 'Minta dipasang sore hari'],
+            ['Siti Aminah', '6285710000003', '30', 'pending', 'Jl. Dago Atas No. 8, Bandung', -6.8850, 107.6135, null],
+            ['Bayu Nugroho', '6285710000004', '50', 'pending', 'Jl. Buah Batu No. 210, Bandung', -6.9410, 107.6260, 'Rumah 2 lantai, titik modem di lantai 1'],
+            ['Fitriani Putri', '6285710000005', '20', 'approved', 'Jl. Setiabudi No. 77, Bandung', -6.8690, 107.5960, 'Sudah disetujui, menunggu pemasangan'],
+            ['Hendra Wijaya', '6285710000006', '10', 'rejected', 'Jl. Raya Lembang No. 300, Bandung Barat', -6.8120, 107.6170, null],
+        ];
+
+        foreach ($rows as [$name, $phone, $speed, $status, $address, $latitude, $longitude, $notes]) {
+            $user = User::firstOrCreate(
+                ['phone' => $phone],
+                ['name' => $name, 'role' => 'customer', 'phone_verified_at' => now()],
+            );
+
+            Customer::firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'package_id' => $packages[$speed]->id,
+                    'phone' => $phone,
+                    'address' => $address,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
+                    'status' => $status,
+                    'notes' => $notes,
+                    'approved_at' => $status === 'approved' ? now() : null,
+                    'reject_reason' => $status === 'rejected' ? 'Di luar area jangkauan (lebih dari 3 km dari kantor)' : null,
+                    'install_token' => $status === 'approved' ? Str::random(32) : null,
+                ],
+            );
+        }
     }
 }

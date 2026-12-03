@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Actions\LogActivity;
 use App\Models\Customer;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -31,13 +32,20 @@ class PendaftaranDetail extends Component
             'status' => 'approved',
             'approved_at' => now(),
             'reject_reason' => null,
+            'install_token' => $this->customer->install_token ?? Str::random(40),
         ]);
         LogActivity::run(Auth::user(), 'approved', $this->customer);
     }
 
     public function reject(): void
     {
-        $this->validate(['rejectReason' => ['required', 'string', 'max:255']]);
+        $this->validate(
+            ['rejectReason' => ['required', 'string', 'max:255']],
+            [
+                'rejectReason.required' => 'Alasan penolakan wajib diisi.',
+                'rejectReason.max' => 'Alasan penolakan maksimal 255 karakter.',
+            ],
+        );
 
         if ($this->customer->status !== 'pending') {
             throw ValidationException::withMessages(['error' => 'Hanya pendaftaran menunggu yang bisa ditolak.']);
