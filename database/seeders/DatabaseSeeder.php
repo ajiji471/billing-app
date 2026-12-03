@@ -21,7 +21,7 @@ class DatabaseSeeder extends Seeder
 
         $admin = User::firstOrCreate(
             ['phone' => '6281288888888'],
-            ['name' => 'Budi Santoso', 'password' => 'rahasia-admin', 'role' => 'admin', 'phone_verified_at' => now()],
+            ['name' => 'Abdul Wahid', 'password' => 'rahasia-admin', 'role' => 'admin', 'phone_verified_at' => now()],
         );
         $admin->update(['name' => 'Budi Santoso']);
 

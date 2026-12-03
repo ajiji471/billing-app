@@ -28,7 +28,7 @@
     <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-1.5 border-r border-border bg-surface p-4 lg:flex">
         <div class="flex items-center gap-3 px-1 py-1">
             <span class="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-surface-2 p-1.5">
-                <img src="{{ asset('img/logo-arie-net-line.png') }}" alt="Arie Net" class="h-full w-full object-contain">
+                <img src="{{ asset('img/logo-arie-net-white.png') }}" alt="Arie Net" class="h-full w-full object-contain">
             </span>
             <span class="truncate text-sm font-semibold">Arie Net Billing</span>
         </div>
