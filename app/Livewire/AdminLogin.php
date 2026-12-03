@@ -14,6 +14,8 @@ use Livewire\Component;
 #[Layout('layouts.guest')]
 class AdminLogin extends Component
 {
+    public string $mode = 'owner';
+
     public string $phone = '';
 
     public string $code = '';
@@ -26,6 +28,8 @@ class AdminLogin extends Component
 
     public function sendCode(OtpService $otp): void
     {
+        abort_unless($this->mode === 'owner', 403);
+
         $this->validate(['phone' => ['required', 'regex:/^(0|62)8[0-9]{8,12}$/']]);
 
         $key = 'otp-login:'.OtpService::normalizePhone($this->phone);
@@ -57,6 +61,8 @@ class AdminLogin extends Component
 
     public function loginWithPassword(): void
     {
+        abort_unless($this->mode === 'owner', 403);
+
         $this->validate(['password' => ['required']]);
         $phone = OtpService::normalizePhone($this->phone);
         $user = User::where('role', 'admin')->where('phone', $phone)->first();
@@ -68,11 +74,31 @@ class AdminLogin extends Component
         $this->login($user);
     }
 
+    public function loginAsCustomer(): void
+    {
+        $this->validate([
+            'phone' => ['required', 'regex:/^(0|62)8[0-9]{8,12}$/'],
+            'password' => ['required'],
+        ]);
+        $phone = OtpService::normalizePhone($this->phone);
+        $user = User::where('role', 'customer')->where('phone', $phone)->first();
+
+        if (! $user || ! $user->password || ! Hash::check($this->password, $user->password)) {
+            throw ValidationException::withMessages(['password' => 'Kredensial salah.']);
+        }
+
+        if (! $user->customers()->where('status', 'active')->exists()) {
+            throw ValidationException::withMessages(['phone' => 'Akun belum aktif.']);
+        }
+
+        $this->login($user);
+    }
+
     private function login(User $user): void
     {
         Auth::login($user);
         session()->regenerate();
-        $this->redirect(route('pendaftaran.index'));
+        $this->redirect(route($user->isAdmin() ? 'dashboard' : 'billing.my'));
     }
 
     public function render()

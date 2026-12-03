@@ -250,7 +250,7 @@ class RegistrationTest extends TestCase
         Livewire::test(AdminLogin::class, ['phone' => '081111111111', 'codeSent' => true])
             ->set('code', '123456')
             ->call('verify')
-            ->assertRedirect(route('pendaftaran.index'));
+            ->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($admin);
     }

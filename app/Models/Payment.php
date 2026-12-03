@@ -19,15 +19,21 @@ class Payment extends Model
         'method',
         'amount',
         'fee',
+        'midtrans_order_id',
         'proof_path',
         'status',
         'submitted_at',
+        'verified_by',
+        'verified_at',
+        'reject_reason',
+        'raw_payload',
     ];
 
     protected $casts = [
         'amount' => 'integer',
         'fee' => 'integer',
         'submitted_at' => 'datetime',
+        'verified_at' => 'datetime',
     ];
 
     public function invoice(): BelongsTo

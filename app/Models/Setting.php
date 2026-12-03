@@ -12,4 +12,9 @@ class Setting extends Model
     use HasFactory;
 
     protected $fillable = ['key', 'value'];
+
+    public static function get(string $key, ?string $default = null): ?string
+    {
+        return static::query()->where('key', $key)->value('value') ?? $default;
+    }
 }

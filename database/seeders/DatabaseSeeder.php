@@ -58,6 +58,7 @@ class DatabaseSeeder extends Seeder
                 'name' => $name,
                 'phone' => $phone,
                 'role' => 'customer',
+                'password' => 'rahasia123',
                 'phone_verified_at' => now(),
             ]);
 
@@ -174,7 +175,11 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        Setting::firstOrCreate(['key' => 'midtrans_fee'], ['value' => '0']);
+        Setting::updateOrCreate(['key' => 'business_name'], ['value' => 'Arie Net']);
+        Setting::updateOrCreate(['key' => 'bank_name'], ['value' => 'Bank BCA']);
+        Setting::updateOrCreate(['key' => 'bank_account_no'], ['value' => '1234567890']);
+        Setting::updateOrCreate(['key' => 'bank_account_holder'], ['value' => 'Arie Net']);
+        Setting::updateOrCreate(['key' => 'midtrans_fee'], ['value' => '5500']);
     }
 
     /**
