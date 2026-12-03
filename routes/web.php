@@ -31,4 +31,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/dashboard', Dashboard::class)->name('dashboard');
     Route::get('/pendaftaran', PendaftaranIndex::class)->name('pendaftaran.index');
     Route::get('/pendaftaran/{customer}', PendaftaranDetail::class)->name('pendaftaran.detail');
+
+    Route::view('/pelanggan', 'pages.placeholder', ['heading' => 'Pelanggan'])->name('customers.index');
+    Route::view('/paket', 'pages.placeholder', ['heading' => 'Paket'])->name('packages.index');
+    Route::view('/tagihan', 'pages.placeholder', ['heading' => 'Tagihan'])->name('invoices.index');
+    Route::view('/verifikasi', 'pages.placeholder', ['heading' => 'Verifikasi'])->name('verify.index');
+    Route::view('/laporan', 'pages.placeholder', ['heading' => 'Laporan'])->name('reports.index');
+    Route::view('/pengaturan', 'pages.placeholder', ['heading' => 'Pengaturan'])->name('settings.index');
 });
