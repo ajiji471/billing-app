@@ -224,6 +224,37 @@ class CustomerBillingTest extends TestCase
             ->assertHasErrors(['proof']);
     }
 
+    public function test_finish_redirect_snap_menyegarkan_status_dan_kembali_ke_tagihan_saya(): void
+    {
+        $this->seedBillingSettings();
+        Http::fake([
+            'app.sandbox.midtrans.com/*' => Http::response([
+                'transaction_status' => 'settlement',
+                'status_code' => '200',
+                'gross_amount' => '155500.00',
+            ], 200),
+        ]);
+
+        $customer = $this->makeCustomer();
+        $invoice = $this->makeInvoice($customer);
+        $payment = Payment::create([
+            'invoice_id' => $invoice->id,
+            'method' => 'midtrans',
+            'amount' => 150000,
+            'fee' => 5500,
+            'midtrans_order_id' => 'MT-'.$invoice->number.'-1',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($customer->user)
+            ->get(route('invoices.pay', $invoice).'?order_id='.$payment->midtrans_order_id.'&status_code=200&transaction_status=settlement')
+            ->assertRedirect(route('billing.my'));
+
+        $this->assertSame('success', $payment->fresh()->status);
+        $this->assertSame('paid', $invoice->fresh()->status);
+    }
+
     public function test_start_midtrans_membuat_payment_pending_dan_snap(): void
     {
         $this->seedBillingSettings();

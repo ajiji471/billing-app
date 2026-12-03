@@ -7,6 +7,7 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\Billing\PaymentService;
 use App\Services\Midtrans\MidtransService;
+use Illuminate\Http\Request;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Validate;
 use Livewire\Component;
@@ -24,7 +25,7 @@ class BayarTagihan extends Component
     #[Validate(['file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'])]
     public $proof = null;
 
-    public function mount(Invoice $invoice): void
+    public function mount(Invoice $invoice, Request $request, MidtransService $midtrans, PaymentService $service): void
     {
         abort_unless(
             $invoice->customer->user_id === auth()->id() && $invoice->customer->status === 'active',
@@ -32,6 +33,23 @@ class BayarTagihan extends Component
         );
 
         $this->invoice = $invoice;
+
+        // Kembali dari Snap (finish_redirect_url): query tak bisa dipercaya,
+        // tanya status resmi ke Midtrans sebelum menganggap pembayaran sukses.
+        $orderId = (string) $request->query('order_id', '');
+        $transactionStatus = (string) $request->query('transaction_status', '');
+        if ($orderId && $transactionStatus) {
+            $payment = $invoice->payments()->where('midtrans_order_id', $orderId)->first();
+            if ($payment && $payment->status === 'pending') {
+                try {
+                    $status = $midtrans->getStatus($orderId);
+                    $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
+                } catch (\Throwable) {
+                    // status tak menarik — biarkan tombol "Cek status pembayaran" di halaman bayar
+                }
+            }
+            $this->redirect(route('billing.my'));
+        }
     }
 
     public function startMidtrans(PaymentService $service): void
