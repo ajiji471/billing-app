@@ -1,8 +1,15 @@
 <?php
 
-use Illuminate\Foundation\Inspiring;
-use Illuminate\Support\Facades\Artisan;
+use App\Models\Setting;
+use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Facades\Schema;
 
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
+$sendTime = Schema::hasTable('settings') && ($value = Setting::get('wa_send_time', '08:00'))
+    ? (string) $value
+    : '08:00';
+
+Schedule::command('wa:send-reminders')
+    ->dailyAt($sendTime)
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(30)
+    ->appendOutputTo(storage_path('logs/schedule-wa.log'));

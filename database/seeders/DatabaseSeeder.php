@@ -180,6 +180,9 @@ class DatabaseSeeder extends Seeder
         Setting::updateOrCreate(['key' => 'bank_account_no'], ['value' => '1234567890']);
         Setting::updateOrCreate(['key' => 'bank_account_holder'], ['value' => 'Arie Net']);
         Setting::updateOrCreate(['key' => 'midtrans_fee'], ['value' => '5500']);
+        Setting::updateOrCreate(['key' => 'wa_template_tagihan'], ['value' => 'Halo {nama}, tagihan internet Anda {no_invoice} sebesar Rp{nominal} jatuh tempo {jatuh_tempo}. Mohon segera bayar. Terima kasih - Arie Net']);
+        Setting::updateOrCreate(['key' => 'wa_send_time'], ['value' => '08:00']);
+        Setting::updateOrCreate(['key' => 'wa_reminders_enabled'], ['value' => '1']);
     }
 
     /**

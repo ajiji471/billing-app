@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Actions\SendRemindersToAll;
+use App\Actions\SendReminderToInvoice;
 use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -11,6 +13,35 @@ use Livewire\Component;
 #[Layout('layouts.admin')]
 class Dashboard extends Component
 {
+    public ?string $waNotice = null;
+
+    public function remind(int $invoiceId, SendReminderToInvoice $send): void
+    {
+        $invoice = $this->unpaid($invoiceId);
+
+        if (! $invoice) {
+            return;
+        }
+
+        $sent = $send->run($invoice, force: true);
+        $this->waNotice = $sent ? 'Pengingat dikirim ke WhatsApp.' : 'Pesan sudah terkirim hari ini.';
+    }
+
+    public function remindAll(SendRemindersToAll $send): void
+    {
+        $sent = $send->run(force: true);
+        $this->waNotice = "Pengingat dikirim ke WhatsApp untuk {$sent} tagihan.";
+    }
+
+    private function unpaid(int $invoiceId): ?Invoice
+    {
+        return Invoice::query()
+            ->whereIn('status', ['unpaid', 'pending_verification'])
+            ->whereBetween('period_start', [now()->startOfMonth(), now()->endOfMonth()])
+            ->whereKey($invoiceId)
+            ->first();
+    }
+
     public function render()
     {
         $monthStart = now()->startOfMonth();

@@ -6,6 +6,10 @@
         $rupiah = fn (int $amount): string => 'Rp '.number_format($amount, 0, ',', '.');
     @endphp
 
+    @if ($waNotice)
+        <p class="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">{{ $waNotice }}</p>
+    @endif
+
     {{-- Header mobile --}}
     <div class="flex items-center justify-between gap-3 lg:hidden">
         <div class="min-w-0">
@@ -58,9 +62,9 @@
             </div>
             <button
                 type="button"
-                disabled
-                title="Pengingat WhatsApp menyusul (plan-06)"
-                class="rounded-lg border border-border px-3 py-2 text-sm text-muted disabled:opacity-60"
+                wire:click="remindAll"
+                wire:loading.attr="disabled"
+                class="rounded-lg border border-border px-3 py-2 text-sm text-fg hover:border-primary hover:text-primary disabled:opacity-60"
             >Kirim Semua Pengingat</button>
         </div>
 
@@ -87,9 +91,9 @@
                         <x-badge-status :status="$badge[0]" :label="$badge[1]" />
                         <button
                             type="button"
-                            disabled
-                            title="Pengingat WhatsApp menyusul (plan-06)"
-                            class="hidden rounded-lg border border-border px-3 py-1.5 text-sm text-muted disabled:opacity-60 sm:block"
+                            wire:click="remind({{ $invoice->id }})"
+                            wire:loading.attr="disabled"
+                            class="hidden rounded-lg border border-border px-3 py-1.5 text-sm text-fg hover:border-primary hover:text-primary disabled:opacity-60 sm:block"
                         >Ingatkan</button>
                     </li>
                 @endforeach

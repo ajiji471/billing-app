@@ -42,6 +42,7 @@ return [
 
     'fonnte' => [
         'account_token' => env('ACCOUNT_TOKEN'),
+        'device_token' => env('FONNTE_DEVICE_TOKEN'),
     ],
 
 ];

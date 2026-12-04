@@ -10,6 +10,7 @@ use App\Livewire\PelangganIndex;
 use App\Livewire\PendaftaranDetail;
 use App\Livewire\PendaftaranIndex;
 use App\Livewire\RegisterWizard;
+use App\Livewire\Settings;
 use App\Livewire\TagihanIndex;
 use App\Livewire\TagihanSaya;
 use App\Livewire\VerifyPayments;
@@ -56,8 +57,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 
         return Storage::disk('local')->response($payment->proof_path);
     })->name('verify.proof');
-    Route::view('/laporan', 'pages.placeholder', ['heading' => 'Laporan'])->name('reports.index');
-    Route::view('/pengaturan', 'pages.placeholder', ['heading' => 'Pengaturan'])->name('settings.index');
+    Route::get('/pengaturan', Settings::class)->name('settings.index');
 });
 
 Route::middleware(['auth', 'role:customer'])->group(function () {
