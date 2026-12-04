@@ -216,4 +216,31 @@ class VerifyPaymentTest extends TestCase
         $customer = $this->customer();
         $this->actingAs($customer)->get(route('verify.index'))->assertForbidden();
     }
+
+    public function test_buka_bukti_munculkan_popup_tanpa_pindah_url(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('proofs/bukti.jpg', 'gambar-palsu');
+        $payment = $this->queue($this->customer());
+
+        Livewire::actingAs($this->admin())
+            ->test(VerifyPayments::class)
+            ->call('openPreview', $payment->id)
+            ->assertSet('previewId', $payment->id)
+            ->assertSee('Bukti transfer')
+            ->assertSee(route('verify.proof', $payment));
+    }
+
+    public function test_tutup_popup_mengosongkan_preview(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('proofs/bukti.jpg', 'gambar-palsu');
+        $payment = $this->queue($this->customer());
+
+        Livewire::actingAs($this->admin())
+            ->test(VerifyPayments::class, ['previewId' => $payment->id])
+            ->call('closePreview')
+            ->assertSet('previewId', null)
+            ->assertDontSee('Bukti transfer');
+    }
 }

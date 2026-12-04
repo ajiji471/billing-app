@@ -94,8 +94,7 @@
                             <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $payment->submitted_at?->format('d M Y H:i') ?? '-' }}</td>
                             <td class="whitespace-nowrap px-4 py-3">
                                 @if ($payment->proof_path)
-                                    <a href="{{ route('verify.proof', $payment) }}" target="_blank" rel="noopener"
-                                       class="text-primary hover:underline">Buka bukti</a>
+                                    <button type="button" wire:click="openPreview({{ $payment->id }})" class="text-primary hover:underline">Buka bukti</button>
                                 @else
                                     <span class="text-muted">Tidak ada</span>
                                 @endif
@@ -174,8 +173,8 @@
 
                     <div class="mt-3 flex flex-col gap-2">
                         @if ($payment->proof_path)
-                            <a href="{{ route('verify.proof', $payment) }}" target="_blank" rel="noopener"
-                               class="text-center text-sm font-medium text-primary hover:underline">Buka bukti</a>
+                            <button type="button" wire:click="openPreview({{ $payment->id }})"
+                                    class="text-center text-sm font-medium text-primary hover:underline">Buka bukti</button>
                         @endif
                         <div class="flex gap-2">
                             <button
@@ -211,6 +210,39 @@
                     </div>
                 </div>
             @endforeach
+        </div>
+    @endif
+
+    {{-- Card pop-up bukti transfer (tanpa pindah URL) --}}
+    @if ($preview)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Bukti transfer">
+            <button type="button" wire:click="closePreview" class="absolute inset-0 bg-black/60" aria-label="Tutup pop-up"></button>
+            <div class="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border bg-surface shadow-2xl">
+                <div class="flex items-start justify-between gap-3 border-b border-border p-4">
+                    <div class="min-w-0">
+                        <p class="truncate font-semibold">{{ $preview->invoice?->customer?->user?->name ?? 'Tanpa nama' }}</p>
+                        <p class="truncate text-xs text-muted">{{ $preview->invoice?->number ?? '-' }}</p>
+                    </div>
+                    <button type="button" wire:click="closePreview"
+                            class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted hover:text-fg"
+                            aria-label="Tutup">
+                        <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="p-4">
+                    @if ($preview->proof_path)
+                        <img src="{{ route('verify.proof', $preview) }}" alt="Bukti transfer" class="w-full rounded-lg border border-border">
+                    @else
+                        <p class="text-sm text-muted">Tidak ada bukti.</p>
+                    @endif
+                </div>
+                <div class="flex items-center justify-between gap-3 border-t border-border p-4">
+                    <span class="text-lg font-semibold tabular-nums">{{ $rupiah($preview->amount) }}</span>
+                    <span class="text-xs text-muted">{{ $preview->submitted_at?->format('d M Y H:i') ?? '-' }}</span>
+                </div>
+            </div>
         </div>
     @endif
 </div>

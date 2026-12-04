@@ -22,6 +22,18 @@ class VerifyPayments extends Component
 
     public ?string $notice = null;
 
+    public ?int $previewId = null;
+
+    public function openPreview(int $paymentId): void
+    {
+        $this->previewId = $paymentId;
+    }
+
+    public function closePreview(): void
+    {
+        $this->previewId = null;
+    }
+
     public function approve(int $paymentId, PaymentService $service): void
     {
         $payment = $this->queuedPayment($paymentId);
@@ -71,8 +83,17 @@ class VerifyPayments extends Component
             ->orderBy('submitted_at')
             ->get();
 
+        $preview = $this->previewId !== null
+            ? Payment::query()
+                ->whereKey($this->previewId)
+                ->where('status', 'pending_verification')
+                ->with(['invoice.customer.user'])
+                ->first()
+            : null;
+
         return view('livewire.verify-payments', [
             'queue' => $queue,
+            'preview' => $preview,
             'total' => (int) Payment::where('status', 'pending_verification')->count(),
             'methodCounts' => Payment::query()
                 ->selectRaw('method, count(*) as count')

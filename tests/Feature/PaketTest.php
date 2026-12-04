@@ -120,4 +120,98 @@ class PaketTest extends TestCase
             ->test(PaketIndex::class)
             ->assertViewHas('packages', fn ($packages) => $packages->count() === 10);
     }
+
+    public function test_admin_can_create_package(): void
+    {
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('openCreate')
+            ->assertSet('showForm', true)
+            ->set('name', 'Home 40 Mbps')
+            ->set('speed', '40 Mbps')
+            ->set('price', 350000)
+            ->call('save')
+            ->assertSet('showForm', false)
+            ->assertSet('notice', 'Paket ditambahkan.')
+            ->assertSee('Home 40 Mbps');
+
+        $this->assertDatabaseHas('packages', ['name' => 'Home 40 Mbps', 'speed' => '40 Mbps', 'price' => 350000, 'is_active' => 1]);
+    }
+
+    public function test_create_requires_valid_fields(): void
+    {
+        $this->package('Home 20 Mbps', '20 Mbps', 200000);
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('openCreate')
+            ->set('name', '')
+            ->call('save')
+            ->assertHasErrors(['name' => 'required', 'speed' => 'required', 'price' => 'required']);
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('openCreate')
+            ->set('name', 'Home 20 Mbps')
+            ->set('speed', '20 Mbps')
+            ->set('price', 200000)
+            ->call('save')
+            ->assertHasErrors(['name' => 'unique']);
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('openCreate')
+            ->set('name', 'Home 1 Mbps')
+            ->set('speed', '1 Mbps')
+            ->set('price', 5000)
+            ->call('save')
+            ->assertHasErrors(['price' => 'min']);
+    }
+
+    public function test_admin_can_edit_package_price(): void
+    {
+        $package = $this->package('Home 20 Mbps', '20 Mbps', 200000);
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('openEdit', $package->id)
+            ->assertSet('showForm', true)
+            ->assertSet('name', 'Home 20 Mbps')
+            ->set('price', 250000)
+            ->set('name', 'Home 20 Mbps')
+            ->call('save')
+            ->assertSet('notice', 'Paket diperbarui.');
+
+        $this->assertDatabaseHas('packages', ['id' => $package->id, 'name' => 'Home 20 Mbps', 'price' => 250000]);
+    }
+
+    public function test_delete_is_rejected_when_package_has_customers(): void
+    {
+        $package = $this->package();
+        $this->subscriber($package);
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('askDelete', $package->id)
+            ->assertSet('confirmDeleteId', $package->id)
+            ->call('delete')
+            ->assertSet('confirmDeleteId', null)
+            ->assertSet('error', 'Paket masih dipakai 1 pelanggan, tidak bisa dihapus.');
+
+        $this->assertDatabaseHas('packages', ['id' => $package->id]);
+    }
+
+    public function test_admin_can_delete_unused_package(): void
+    {
+        $package = $this->package();
+
+        Livewire::actingAs($this->admin())
+            ->test(PaketIndex::class)
+            ->call('askDelete', $package->id)
+            ->call('delete')
+            ->assertSet('confirmDeleteId', null)
+            ->assertSet('notice', 'Paket dihapus.');
+
+        $this->assertDatabaseMissing('packages', ['id' => $package->id]);
+    }
 }

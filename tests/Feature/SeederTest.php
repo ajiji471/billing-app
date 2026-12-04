@@ -19,12 +19,14 @@ class SeederTest extends TestCase
         $counts = [
             'invoices' => Invoice::count(),
             'customers' => Customer::count(),
+            'payments' => Payment::count(),
         ];
 
         $this->seed();
 
         $this->assertSame($counts['invoices'], Invoice::count());
         $this->assertSame($counts['customers'], Customer::count());
+        $this->assertSame($counts['payments'], Payment::count());
     }
 
     public function test_seed_creates_expected_volumes(): void
@@ -38,7 +40,8 @@ class SeederTest extends TestCase
                 ->whereBetween('period_start', [now()->startOfMonth(), now()->endOfMonth()])
                 ->count() - 2,
         );
-        $this->assertSame(3, Payment::where('status', 'pending_verification')->count());
+        $this->assertSame(5, Payment::where('status', 'pending_verification')->count());
+        $this->assertSame(2, Payment::where('proof_path', 'like', 'proofs/dummy-tf-%')->count());
         $this->assertSame(4, Customer::where('status', 'pending')->count());
         $this->assertSame(1, Customer::where('status', 'approved')->count());
         $this->assertSame(1, Customer::where('status', 'rejected')->count());

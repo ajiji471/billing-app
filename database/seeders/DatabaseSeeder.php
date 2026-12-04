@@ -9,6 +9,7 @@ use App\Models\Payment;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
@@ -183,6 +184,8 @@ class DatabaseSeeder extends Seeder
         Setting::updateOrCreate(['key' => 'wa_template_tagihan'], ['value' => 'Halo {nama}, tagihan internet Anda {no_invoice} sebesar Rp{nominal} jatuh tempo {jatuh_tempo}. Mohon segera bayar. Terima kasih - Arie Net']);
         Setting::updateOrCreate(['key' => 'wa_send_time'], ['value' => '08:00']);
         Setting::updateOrCreate(['key' => 'wa_reminders_enabled'], ['value' => '1']);
+
+        $this->seedManualTransfers();
     }
 
     /**
@@ -223,5 +226,86 @@ class DatabaseSeeder extends Seeder
                 ],
             );
         }
+    }
+
+    /**
+     * Pembayaran transfer manual dummy menunggu verifikasi (plan-14).
+     *
+     * Dipanggil di akhir run() supaya invoice sudah tersedia. Idempoten penuh:
+     * target total pending transfer = 5; kalau sudah tercapai, seeder hanya
+     * memastikan file bukti ada (tidak menambah baris/file baru).
+     */
+    private function seedManualTransfers(): void
+    {
+        $target = 5;
+        $taken = Payment::where('method', 'transfer')->where('status', 'pending_verification');
+        $existing = (clone $taken)->count();
+
+        if ($existing < $target) {
+            $invoices = Invoice::with('customer.user')
+                ->whereIn('status', ['unpaid', 'pending_verification'])
+                ->whereNotIn('id', (clone $taken)->pluck('invoice_id'))
+                ->orderBy('customer_id')
+                ->orderByDesc('period_start')
+                ->get()
+                ->unique('customer_id')
+                ->take($target - $existing);
+
+            foreach ($invoices as $invoice) {
+                Payment::create([
+                    'invoice_id' => $invoice->id,
+                    'method' => 'transfer',
+                    'amount' => $invoice->amount,
+                    'proof_path' => "proofs/dummy-tf-{$invoice->id}.jpg",
+                    'status' => 'pending_verification',
+                    'submitted_at' => now()->subHours(random_int(1, 48)),
+                ]);
+            }
+        }
+
+        foreach (Payment::where('method', 'transfer')->where('status', 'pending_verification')->with('invoice')->get() as $payment) {
+            $this->writeProofImage($payment->invoice);
+        }
+    }
+
+    /** Gambar bukti dummy (GD bawaan) — dibuat sekali di disk local, dilewati bila file sudah ada. */
+    private function writeProofImage(Invoice $invoice): void
+    {
+        $proof = "proofs/dummy-tf-{$invoice->id}.jpg";
+        $disk = Storage::disk('local');
+
+        if ($disk->exists($proof)) {
+            return;
+        }
+
+        $disk->makeDirectory('proofs');
+
+        $image = imagecreatetruecolor(640, 360);
+        $background = imagecolorallocate($image, 241, 245, 249);
+        $border = imagecolorallocate($image, 42, 58, 92);
+        $ink = imagecolorallocate($image, 30, 41, 59);
+        imagefilledrectangle($image, 0, 0, 640, 360, $background);
+        imagerectangle($image, 16, 16, 624, 344, $border);
+
+        $customer = $invoice->customer?->user?->name ?? 'Pelanggan';
+        $lines = [
+            'BUKTI TRANSFER DUMMY',
+            '',
+            'Nama: '.$customer,
+            'Nomor Tagihan: '.$invoice->number,
+            'Nominal: Rp '.number_format($invoice->amount, 0, ',', '.'),
+            'Periode: '.($invoice->period_start?->format('F Y') ?? '-'),
+            '',
+            'Bank BCA a.n. Arie Net',
+        ];
+
+        $y = 48;
+        foreach ($lines as $line) {
+            imagestring($image, 5, 48, $y, $line, $ink);
+            $y += 30;
+        }
+
+        imagejpeg($image, $disk->path($proof), 85);
+        imagedestroy($image);
     }
 }
