@@ -13,6 +13,13 @@ class MidtransService
             : 'https://app.sandbox.midtrans.com';
     }
 
+    private function coreBaseUrl(): string
+    {
+        return config('services.midtrans.is_production')
+            ? 'https://api.midtrans.com'
+            : 'https://api.sandbox.midtrans.com';
+    }
+
     public function serverKey(): string
     {
         return (string) config('services.midtrans.server_key');
@@ -57,7 +64,7 @@ class MidtransService
     {
         $response = Http::withBasicAuth($this->serverKey(), '')
             ->acceptJson()
-            ->get($this->baseUrl().'/v2/'.urlencode($orderId).'/status');
+            ->get($this->coreBaseUrl().'/v2/'.urlencode($orderId).'/status');
 
         $response->throw();
 

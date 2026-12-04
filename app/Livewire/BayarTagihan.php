@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Setting;
@@ -28,7 +29,7 @@ class BayarTagihan extends Component
     public function mount(Invoice $invoice, Request $request, MidtransService $midtrans, PaymentService $service): void
     {
         abort_unless(
-            $invoice->customer->user_id === auth()->id() && $invoice->customer->status === 'active',
+            $invoice->customer->user_id === auth()->id() && in_array($invoice->customer->status, ['active', 'overdue'], true),
             403,
         );
 
@@ -44,8 +45,16 @@ class BayarTagihan extends Component
                 try {
                     $status = $midtrans->getStatus($orderId);
                     $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
-                } catch (\Throwable) {
-                    // status tak menarik — biarkan tombol "Cek status pembayaran" di halaman bayar
+                } catch (\Throwable $e) {
+                    ActivityLog::create([
+                        'actor' => 'system',
+                        'action' => 'midtrans_status_check_failed',
+                        'target_type' => $invoice->getMorphClass(),
+                        'target_id' => $invoice->id,
+                        'meta' => ['error' => $e->getMessage(), 'order_id' => $orderId],
+                        'created_at' => now(),
+                    ]);
+                    session()->flash('status', 'Gagal memeriksa status pembayaran. Gunakan tombol "Cek status pembayaran".');
                 }
             }
             $this->redirect(route('billing.my'));

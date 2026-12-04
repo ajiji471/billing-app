@@ -12,8 +12,11 @@ use App\Livewire\PendaftaranIndex;
 use App\Livewire\RegisterWizard;
 use App\Livewire\TagihanIndex;
 use App\Livewire\TagihanSaya;
+use App\Livewire\VerifyPayments;
+use App\Models\Payment;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
     $user = auth()->user();
@@ -47,7 +50,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/pelanggan', PelangganIndex::class)->name('customers.index');
     Route::get('/paket', PaketIndex::class)->name('packages.index');
     Route::get('/tagihan', TagihanIndex::class)->name('invoices.index');
-    Route::view('/verifikasi', 'pages.placeholder', ['heading' => 'Verifikasi'])->name('verify.index');
+    Route::get('/verifikasi', VerifyPayments::class)->name('verify.index');
+    Route::get('/verifikasi/{payment}/bukti', function (Payment $payment) {
+        abort_unless($payment->proof_path && Storage::disk('local')->exists($payment->proof_path), 404);
+
+        return Storage::disk('local')->response($payment->proof_path);
+    })->name('verify.proof');
     Route::view('/laporan', 'pages.placeholder', ['heading' => 'Laporan'])->name('reports.index');
     Route::view('/pengaturan', 'pages.placeholder', ['heading' => 'Pengaturan'])->name('settings.index');
 });

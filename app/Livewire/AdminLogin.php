@@ -65,12 +65,20 @@ class AdminLogin extends Component
 
         $this->validate(['password' => ['required']]);
         $phone = OtpService::normalizePhone($this->phone);
+        $key = 'login-password:'.$phone;
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['password' => 'Terlalu sering. Coba lagi nanti.']);
+        }
+
         $user = User::where('role', 'admin')->where('phone', $phone)->first();
 
         if (! $user || ! $user->password || ! Hash::check($this->password, $user->password)) {
+            RateLimiter::hit($key, 3600);
             throw ValidationException::withMessages(['password' => 'Kredensial salah.']);
         }
 
+        RateLimiter::clear($key);
         $this->login($user);
     }
 
@@ -81,16 +89,25 @@ class AdminLogin extends Component
             'password' => ['required'],
         ]);
         $phone = OtpService::normalizePhone($this->phone);
+        $key = 'login-password:'.$phone;
+
+        if (RateLimiter::tooManyAttempts($key, 5)) {
+            throw ValidationException::withMessages(['password' => 'Terlalu sering. Coba lagi nanti.']);
+        }
+
         $user = User::where('role', 'customer')->where('phone', $phone)->first();
 
         if (! $user || ! $user->password || ! Hash::check($this->password, $user->password)) {
+            RateLimiter::hit($key, 3600);
             throw ValidationException::withMessages(['password' => 'Kredensial salah.']);
         }
 
         if (! $user->customers()->where('status', 'active')->exists()) {
+            RateLimiter::hit($key, 3600);
             throw ValidationException::withMessages(['phone' => 'Akun belum aktif.']);
         }
 
+        RateLimiter::clear($key);
         $this->login($user);
     }
 

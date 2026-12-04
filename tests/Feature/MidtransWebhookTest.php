@@ -112,6 +112,18 @@ class MidtransWebhookTest extends TestCase
         $this->assertSame(1, ActivityLog::where('action', 'payment_paid')->count());
     }
 
+    public function test_webhook_gross_amount_desimal_ala_midtrans_diterima(): void
+    {
+        $payment = $this->makePayment();
+
+        $this->postJson(route('webhook.midtrans'), $this->payload(
+            $payment, 'settlement', '200', '155500.00',
+        ))->assertOk();
+
+        $this->assertSame('success', $payment->fresh()->status);
+        $this->assertSame('paid', $payment->invoice->fresh()->status);
+    }
+
     public function test_webhook_idempotent_tidak_update_dua_kali(): void
     {
         $payment = $this->makePayment();
@@ -136,5 +148,18 @@ class MidtransWebhookTest extends TestCase
         $this->assertSame('failed', $payment->fresh()->status);
         $this->assertSame('unpaid', $payment->invoice->fresh()->status);
         $this->assertSame(1, ActivityLog::where('action', 'payment_failed')->count());
+    }
+
+    public function test_webhook_status_tidak_dikenal_tanpa_perubahan(): void
+    {
+        $payment = $this->makePayment();
+
+        $this->postJson(route('webhook.midtrans'), $this->payload(
+            $payment, 'pending', '201', '155500.00',
+        ))->assertOk();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('unpaid', $payment->invoice->fresh()->status);
+        $this->assertSame(0, ActivityLog::count());
     }
 }

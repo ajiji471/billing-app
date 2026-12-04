@@ -7,6 +7,7 @@ use App\Models\Package;
 use App\Models\User;
 use App\Services\Otp\OtpService;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -53,7 +54,7 @@ class RegisterWizard extends Component
         if ($this->step === 2) {
             $this->validate([
                 'address' => ['required', 'string', 'max:255'],
-                'packageId' => ['required', 'exists:packages,id'],
+                'packageId' => ['required', Rule::exists('packages', 'id')->where('is_active', true)],
                 'notes' => ['nullable', 'string', 'max:1000'],
             ]);
             $this->step = 3;
@@ -78,7 +79,7 @@ class RegisterWizard extends Component
             'phone' => ['required', 'regex:/^(0|62)8[0-9]{8,12}$/'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'address' => ['required', 'string', 'max:255'],
-            'packageId' => ['required', 'exists:packages,id'],
+            'packageId' => ['required', Rule::exists('packages', 'id')->where('is_active', true)],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 

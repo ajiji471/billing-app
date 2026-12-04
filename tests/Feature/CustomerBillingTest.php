@@ -228,7 +228,7 @@ class CustomerBillingTest extends TestCase
     {
         $this->seedBillingSettings();
         Http::fake([
-            'app.sandbox.midtrans.com/*' => Http::response([
+            'api.sandbox.midtrans.com/*' => Http::response([
                 'transaction_status' => 'settlement',
                 'status_code' => '200',
                 'gross_amount' => '155500.00',
@@ -253,6 +253,129 @@ class CustomerBillingTest extends TestCase
 
         $this->assertSame('success', $payment->fresh()->status);
         $this->assertSame('paid', $invoice->fresh()->status);
+    }
+
+    public function test_tagihan_saya_menyinkronkan_status_pending_menjadi_lunas(): void
+    {
+        $this->seedBillingSettings();
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'transaction_status' => 'settlement',
+                'status_code' => '200',
+                'gross_amount' => '155500.00',
+            ], 200),
+        ]);
+
+        $customer = $this->makeCustomer();
+        $invoice = $this->makeInvoice($customer);
+        $payment = Payment::create([
+            'invoice_id' => $invoice->id,
+            'method' => 'midtrans',
+            'amount' => 150000,
+            'fee' => 5500,
+            'midtrans_order_id' => 'MT-'.$invoice->number.'-1',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        Livewire::actingAs($customer->user)
+            ->test(TagihanSaya::class)
+            ->assertSee($invoice->number);
+
+        $this->assertSame('success', $payment->fresh()->status);
+        $this->assertSame('paid', $invoice->fresh()->status);
+    }
+
+    public function test_tagihan_saya_menyinkronkan_tidak_menyentuh_payment_failed(): void
+    {
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'transaction_status' => 'settlement',
+                'status_code' => '200',
+                'gross_amount' => '155500.00',
+            ], 200),
+        ]);
+
+        $customer = $this->makeCustomer();
+        $invoice = $this->makeInvoice($customer);
+        $payment = Payment::create([
+            'invoice_id' => $invoice->id,
+            'method' => 'midtrans',
+            'amount' => 150000,
+            'fee' => 5500,
+            'midtrans_order_id' => 'MT-'.$invoice->number.'-1',
+            'status' => 'failed',
+            'submitted_at' => now(),
+        ]);
+
+        Livewire::actingAs($customer->user)
+            ->test(TagihanSaya::class)
+            ->assertSee($invoice->number);
+
+        $this->assertSame('failed', $payment->fresh()->status);
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+    }
+
+    public function test_finish_redirect_snap_gagal_cek_status_merah_sekan_tidak_crash(): void
+    {
+        $this->seedBillingSettings();
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response('server error', 500),
+        ]);
+
+        $customer = $this->makeCustomer();
+        $invoice = $this->makeInvoice($customer);
+        $payment = Payment::create([
+            'invoice_id' => $invoice->id,
+            'method' => 'midtrans',
+            'amount' => 150000,
+            'fee' => 5500,
+            'midtrans_order_id' => 'MT-'.$invoice->number.'-1',
+            'status' => 'pending',
+            'submitted_at' => now(),
+        ]);
+
+        $this->actingAs($customer->user)
+            ->get(route('invoices.pay', $invoice).'?order_id='.$payment->midtrans_order_id.'&status_code=200&transaction_status=settlement')
+            ->assertRedirect(route('billing.my'));
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'midtrans_status_check_failed',
+            'target_type' => $invoice->getMorphClass(),
+            'target_id' => $invoice->id,
+        ]);
+    }
+
+    public function test_pelanggan_overdue_boleh_buka_halaman_bayar(): void
+    {
+        $customer = $this->makeCustomer(status: 'overdue');
+        $invoice = $this->makeInvoice($customer);
+
+        $this->actingAs($customer->user)
+            ->get(route('invoices.pay', $invoice))
+            ->assertOk();
+    }
+
+    public function test_pelanggan_stopped_tidak_bisa_buka_halaman_bayar(): void
+    {
+        $customer = $this->makeCustomer(status: 'stopped');
+        $invoice = $this->makeInvoice($customer);
+
+        $this->actingAs($customer->user)
+            ->get(route('invoices.pay', $invoice))
+            ->assertForbidden();
+    }
+
+    public function test_pelanggan_overdue_melihat_tagihan_di_tagihan_saya(): void
+    {
+        $customer = $this->makeCustomer(status: 'overdue');
+        $invoice = $this->makeInvoice($customer);
+
+        Livewire::actingAs($customer->user)
+            ->test(TagihanSaya::class)
+            ->assertSee($invoice->number);
     }
 
     public function test_start_midtrans_membuat_payment_pending_dan_snap(): void
@@ -285,7 +408,7 @@ class CustomerBillingTest extends TestCase
     {
         $this->seedBillingSettings();
         Http::fake([
-            'app.sandbox.midtrans.com/*' => Http::response([
+            'api.sandbox.midtrans.com/*' => Http::response([
                 'transaction_status' => 'capture',
                 'status_code' => '200',
                 'gross_amount' => '155500.00',

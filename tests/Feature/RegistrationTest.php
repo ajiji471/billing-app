@@ -236,6 +236,44 @@ class RegistrationTest extends TestCase
             ->assertDontSee('6281234567892');
     }
 
+    public function test_registration_rejects_inactive_package(): void
+    {
+        $pkg = Package::create(['name' => 'Paket Lama', 'speed' => '10 Mbps', 'price' => 150000, 'is_active' => false]);
+
+        Livewire::test(RegisterWizard::class)
+            ->set('name', 'Budi Santoso')
+            ->set('phone', '081234567890')
+            ->set('password', 'rahasia123')
+            ->set('password_confirmation', 'rahasia123')
+            ->call('nextStep')
+            ->set('address', 'Jl. Merdeka No. 12')
+            ->set('packageId', $pkg->id)
+            ->call('nextStep')
+            ->assertSet('step', 2)
+            ->assertHasErrors('packageId');
+    }
+
+    public function test_password_login_rate_limited_after_failed_attempts(): void
+    {
+        User::factory()->create(['role' => 'customer', 'phone' => '6281234567890', 'password' => 'benar12345']);
+
+        for ($i = 0; $i < 5; $i++) {
+            Livewire::test(AdminLogin::class)
+                ->set('mode', 'customer')
+                ->set('phone', '081234567890')
+                ->set('password', 'salah12345')
+                ->call('loginAsCustomer')
+                ->assertHasErrors('password');
+        }
+
+        Livewire::test(AdminLogin::class)
+            ->set('mode', 'customer')
+            ->set('phone', '081234567890')
+            ->set('password', 'benar12345')
+            ->call('loginAsCustomer')
+            ->assertHasErrors(['password' => 'Terlalu sering. Coba lagi nanti.']);
+    }
+
     public function test_admin_can_login_with_otp(): void
     {
         $admin = $this->admin();

@@ -16,7 +16,6 @@ class SideMenuTest extends TestCase
     private function placeholderPages(): array
     {
         return [
-            'verify.index' => 'Verifikasi',
             'reports.index' => 'Laporan',
             'settings.index' => 'Pengaturan',
         ];
@@ -45,7 +44,8 @@ class SideMenuTest extends TestCase
             ->assertSee(route('pendaftaran.index'))
             ->assertSee(route('customers.index'))
             ->assertSee(route('packages.index'))
-            ->assertSee(route('invoices.index'));
+            ->assertSee(route('invoices.index'))
+            ->assertSee(route('verify.index'));
 
         foreach (array_keys($this->placeholderPages()) as $routeName) {
             $response->assertSee(route($routeName));

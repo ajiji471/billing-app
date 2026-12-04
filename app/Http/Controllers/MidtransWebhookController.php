@@ -27,7 +27,7 @@ class MidtransWebhookController extends Controller
             return response()->json(['error' => 'unknown order'], 404);
         }
 
-        if ((string) ($payment->amount + $payment->fee) !== $grossAmount) {
+        if ((int) round((float) $grossAmount) !== $payment->amount + $payment->fee) {
             return response()->json(['error' => 'gross amount mismatch'], 400);
         }
 

@@ -118,8 +118,7 @@
                                 <p class="truncate text-sm font-medium">{{ $customer->user->name }}</p>
                                 <p class="text-xs text-muted">Bukti · {{ $rupiah($payment->amount) }}</p>
                             </div>
-                            <button type="button" disabled title="Verifikasi menyusul (plan-05)" class="rounded-lg px-3 py-1.5 text-sm font-medium text-success disabled:opacity-60">Setujui</button>
-                            <button type="button" disabled title="Verifikasi menyusul (plan-05)" class="rounded-lg px-3 py-1.5 text-sm font-medium text-danger disabled:opacity-60">Tolak</button>
+                            <a href="{{ route('verify.index') }}" class="rounded-lg px-3 py-1.5 text-sm font-medium text-success">Verifikasi</a>
                         </li>
                     @endforeach
                 </ul>
