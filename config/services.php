@@ -40,4 +40,8 @@ return [
         'is_production' => (bool) env('MIDTRANS_PRODUCTION', false),
     ],
 
+    'fonnte' => [
+        'account_token' => env('ACCOUNT_TOKEN'),
+    ],
+
 ];
