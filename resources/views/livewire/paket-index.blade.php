@@ -151,7 +151,8 @@
                             @endif
                         </div>
                     </div>
-                    <div class="mt-3 flex items-center justify-between gap-3 text-sm">
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-3 text-sm">
                         <span class="text-muted">{{ $package->speed }}</span>
                         <span class="font-semibold tabular-nums">{{ $rupiah($package->price) }}</span>
                     </div>
@@ -166,6 +167,7 @@
     @endif
 
     {{-- Modal form tambah/edit --}}
+    <div>
     @if ($showForm)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="{{ $editingId ? 'Edit paket' : 'Tambah paket' }}">
             <button type="button" wire:click="closeForm" class="absolute inset-0 bg-black/60" aria-label="Tutup pop-up"></button>
@@ -211,8 +213,10 @@
             </div>
         </div>
     @endif
+    </div>
 
     {{-- Modal konfirmasi hapus --}}
+    <div>
     @if ($confirmDeleteId)
         @php $target = $packages->getCollection()->firstWhere('id', $confirmDeleteId); @endphp
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-label="Hapus paket">
@@ -227,4 +231,5 @@
             </div>
         </div>
     @endif
+    </div>
 </div>
