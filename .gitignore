@@ -33,3 +33,14 @@ Thumbs.db
 .qwen/
 .calude/
 .agents/
+
+# Tool knowledge graph (graphify) — output & config lokal
+.graphifyignore
+/graphify-out/
+
+# Backup .env lokal (bisa berisi token/kunci rahasia)
+.env.bak-fonnte
+
+# Hasil publish Livewire (regenerable via php artisan livewire:publish)
+/resources/views/vendor/
+/config/livewire.php
