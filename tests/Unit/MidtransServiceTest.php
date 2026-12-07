@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Exceptions\MidtransApiException;
 use App\Services\Midtrans\MidtransService;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -58,7 +59,7 @@ class MidtransServiceTest extends TestCase
             155500,
             ['first_name' => 'Andi', 'phone' => '6281234567890'],
             'Langganan WiFi Desember 2026',
-            ['callbacks' => ['finish' => 'https://billing.local:8000/bayar/1']],
+            ['finish_redirect_url' => 'https://billing.local:8000/bayar/1'],
         );
 
         $this->assertSame('token-abc123', $result['token']);
@@ -73,7 +74,7 @@ class MidtransServiceTest extends TestCase
                 ]
                 && $request['item_details'][0]['name'] === 'Langganan WiFi Desember 2026'
                 && $request['customer_details']['phone'] === '6281234567890'
-                && $request['callbacks']['finish'] === 'https://billing.local:8000/bayar/1'
+                && $request['finish_redirect_url'] === 'https://billing.local:8000/bayar/1'
                 && $request->hasHeader('Authorization', 'Basic '.base64_encode('SB-Mid-test-key:'));
         });
     }
@@ -105,5 +106,36 @@ class MidtransServiceTest extends TestCase
         $this->expectException(RequestException::class);
 
         (new MidtransService)->getStatus('MT-INV-2026-12-001-1');
+    }
+
+    public function test_get_status_melempar_saat_transaksi_tidak_ada_di_midtrans(): void
+    {
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'status_code' => '404',
+                'status_message' => "Transaction doesn't exist.",
+            ], 200),
+        ]);
+
+        $this->expectException(MidtransApiException::class);
+        $this->expectExceptionMessage('tidak ditemukan');
+
+        (new MidtransService)->getStatus('MT-INV-2026-12-001-999');
+    }
+
+    public function test_get_status_tidak_melempar_saat_transaksi_expired_407(): void
+    {
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'status_code' => '407',
+                'status_message' => 'Transaction has been expired.',
+                'transaction_status' => 'expire',
+            ], 200),
+        ]);
+
+        $status = (new MidtransService)->getStatus('MT-INV-2026-12-001-1');
+
+        $this->assertSame('expire', $status['transaction_status']);
+        $this->assertSame('407', $status['status_code']);
     }
 }

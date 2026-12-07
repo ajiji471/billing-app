@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\MidtransApiException;
 use App\Models\Payment;
 use App\Services\Billing\PaymentService;
 use App\Services\Midtrans\MidtransService;
@@ -20,7 +21,12 @@ class MidtransWebhookController extends Controller
             return response()->json(['error' => 'unknown order'], 404);
         }
 
-        $status = $midtrans->getStatus($orderId);
+        try {
+            $status = $midtrans->getStatus($orderId);
+        } catch (MidtransApiException) {
+            return response()->json(['status' => 'ok']);
+        }
+
         $transactionStatus = (string) ($status['transaction_status'] ?? '');
 
         $payments->handleStatus($payment, $transactionStatus, json_encode($status));

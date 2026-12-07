@@ -133,7 +133,7 @@
         @endif
 
         @if ($payment)
-            <section class="rounded-[22px] border border-border bg-surface p-4">
+            <section wire:poll.10s="pollStatus" class="rounded-[22px] border border-border bg-surface p-4">
                 <p class="text-sm">Transaksi <span class="tabular-nums">{{ $payment->midtrans_order_id }}</span> sedang menunggu pembayaran di Midtrans.</p>
                 <p class="mt-1 text-xs text-muted">Belum menerima konfirmasi? Cek status secara manual.</p>
                 <button type="button" wire:click="cekStatus"

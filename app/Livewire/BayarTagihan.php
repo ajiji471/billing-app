@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Exceptions\MidtransApiException;
 use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -67,24 +68,69 @@ class BayarTagihan extends Component
             return;
         }
 
-        $snap = $service->startMidtrans($this->invoice, route('invoices.pay', $this->invoice));
+        try {
+            $snap = $service->startMidtrans($this->invoice, route('invoices.pay', $this->invoice));
+        } catch (\Throwable $e) {
+            session()->flash('status', 'Tidak dapat menghubungi Midtrans. Coba lagi nanti.');
+
+            return;
+        }
 
         $this->redirect($snap['redirect_url']);
     }
 
     public function cekStatus(PaymentService $service, MidtransService $midtrans): void
     {
+        $this->refreshStatus($service, $midtrans, true);
+    }
+
+    public function pollStatus(PaymentService $service, MidtransService $midtrans): void
+    {
+        $this->refreshStatus($service, $midtrans, false);
+    }
+
+    private function refreshStatus(PaymentService $service, MidtransService $midtrans, bool $flash): void
+    {
         $payment = $this->activeMidtransPayment();
 
         if (! $payment) {
-            session()->flash('status', 'Belum ada transaksi Midtrans untuk tagihan ini.');
+            if ($flash) {
+                session()->flash('status', 'Belum ada transaksi Midtrans untuk tagihan ini.');
+            }
 
             return;
         }
 
-        $status = $midtrans->getStatus($payment->midtrans_order_id);
-        $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
-        session()->flash('status', 'Status transaksi diperbarui.');
+        try {
+            $status = $midtrans->getStatus($payment->midtrans_order_id);
+            $before = $payment->fresh()->status;
+            $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
+            $after = $payment->fresh()->status;
+
+            if ($flash || $before !== $after) {
+                $message = $before === $after
+                    ? 'Status transaksi belum berubah. Coba lagi nanti.'
+                    : ($after === 'success' ? 'Pembayaran berhasil. Tagihan sudah Lunas.' : 'Status transaksi diperbarui.');
+
+                session()->flash('status', $message);
+            }
+        } catch (MidtransApiException $e) {
+            if ($flash) {
+                session()->flash('status', $e->getMessage().' Mulai pembayaran baru.');
+            }
+        } catch (\Throwable $e) {
+            if ($flash) {
+                session()->flash('status', 'Gagal memeriksa status pembayaran. Coba lagi nanti.');
+                ActivityLog::create([
+                    'actor' => 'system',
+                    'action' => 'midtrans_status_check_failed',
+                    'target_type' => $this->invoice->getMorphClass(),
+                    'target_id' => $this->invoice->id,
+                    'meta' => ['error' => $e->getMessage(), 'order_id' => $payment->midtrans_order_id],
+                    'created_at' => now(),
+                ]);
+            }
+        }
     }
 
     public function submitManual(PaymentService $service): void

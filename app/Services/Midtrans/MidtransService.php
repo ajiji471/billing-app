@@ -2,6 +2,7 @@
 
 namespace App\Services\Midtrans;
 
+use App\Exceptions\MidtransApiException;
 use Illuminate\Support\Facades\Http;
 
 class MidtransService
@@ -27,7 +28,7 @@ class MidtransService
 
     /**
      * @param  array<string, mixed>  $customer
-     * @param  array<string, mixed>  $options  payload tambahan (mis. callbacks.finish)
+     * @param  array<string, mixed>  $options  payload tambahan (mis. finish_redirect_url)
      * @return array<string, mixed>
      */
     public function createSnapTransaction(
@@ -59,6 +60,8 @@ class MidtransService
 
     /**
      * @return array<string, mixed>
+     *
+     * @throws MidtransApiException
      */
     public function getStatus(string $orderId): array
     {
@@ -68,6 +71,19 @@ class MidtransService
 
         $response->throw();
 
-        return $response->json();
+        $payload = $response->json() ?? [];
+        $code = (string) ($payload['status_code'] ?? '');
+
+        // Midtrans membalas HTTP 200 dengan body {"status_code":"404"} saat transaksi
+        // tak dikenal; tanpa cek ini pembayaran terkunci pending diam-diam.
+        if ($code === '404') {
+            throw new MidtransApiException(
+                "Transaksi {$orderId} tidak ditemukan di Midtrans.",
+                404,
+                $payload,
+            );
+        }
+
+        return $payload;
     }
 }

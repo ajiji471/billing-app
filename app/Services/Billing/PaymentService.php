@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Midtrans\MidtransService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class PaymentService
 {
@@ -31,16 +32,25 @@ class PaymentService
         ]);
         $payment->update(['midtrans_order_id' => 'MT-'.$invoice->number.'-'.$payment->id]);
 
-        $snap = $this->midtrans->createSnapTransaction(
-            $payment->midtrans_order_id,
-            $payment->amount + $payment->fee,
-            [
-                'first_name' => $invoice->customer->user?->name ?? 'Pelanggan',
-                'phone' => $invoice->customer->phone,
-            ],
-            'Langganan WiFi '.$invoice->period_start->format('F Y'),
-            $finishUrl ? ['callbacks' => ['finish' => $finishUrl]] : [],
-        );
+        $snap = null;
+
+        try {
+            $snap = $this->midtrans->createSnapTransaction(
+                $payment->midtrans_order_id,
+                $payment->amount + $payment->fee,
+                [
+                    'first_name' => $invoice->customer->user?->name ?? 'Pelanggan',
+                    'phone' => $invoice->customer->phone,
+                ],
+                'Langganan WiFi '.$invoice->period_start->format('F Y'),
+                $finishUrl ? ['finish_redirect_url' => $finishUrl] : [],
+            );
+        } catch (\Throwable $e) {
+            $payment->update(['status' => 'failed', 'raw_payload' => json_encode(['error' => $e->getMessage()])]);
+            $this->log($invoice, 'payment_failed', null, ['error' => $e->getMessage()]);
+
+            throw new RuntimeException('Gagal membuat transaksi Midtrans: '.$e->getMessage(), 0, $e);
+        }
 
         return ['payment' => $payment, 'redirect_url' => $snap['redirect_url'] ?? null, 'token' => $snap['token'] ?? null];
     }
