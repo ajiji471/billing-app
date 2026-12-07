@@ -4,9 +4,15 @@ use App\Models\Setting;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 
-$sendTime = Schema::hasTable('settings') && ($value = Setting::get('wa_send_time', '08:00'))
-    ? (string) $value
-    : '08:00';
+$sendTime = '08:00';
+
+try {
+    if (Schema::hasTable('settings')) {
+        $sendTime = (string) Setting::get('wa_send_time', '08:00') ?: '08:00';
+    }
+} catch (Throwable) {
+    // DB bisa belum tersedia saat bootstrap artisan (migrate/optimize/storage:link).
+}
 
 Schedule::command('wa:send-reminders')
     ->dailyAt($sendTime)
