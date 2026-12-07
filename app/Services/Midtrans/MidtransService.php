@@ -27,7 +27,7 @@ class MidtransService
 
     /**
      * @param  array<string, mixed>  $customer
-     * @param  array<string, mixed>  $options  payload tambahan (mis. finish_redirect_url)
+     * @param  array<string, mixed>  $options  payload tambahan (mis. callbacks.finish)
      * @return array<string, mixed>
      */
     public function createSnapTransaction(
@@ -69,12 +69,5 @@ class MidtransService
         $response->throw();
 
         return $response->json();
-    }
-
-    public function verifySignature(string $orderId, string $statusCode, string $grossAmount, string $signature): bool
-    {
-        $expected = hash('sha512', $orderId.$statusCode.$grossAmount.$this->serverKey());
-
-        return hash_equals($expected, $signature);
     }
 }

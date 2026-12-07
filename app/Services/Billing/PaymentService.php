@@ -39,7 +39,7 @@ class PaymentService
                 'phone' => $invoice->customer->phone,
             ],
             'Langganan WiFi '.$invoice->period_start->format('F Y'),
-            $finishUrl ? ['finish_redirect_url' => $finishUrl] : [],
+            $finishUrl ? ['callbacks' => ['finish' => $finishUrl]] : [],
         );
 
         return ['payment' => $payment, 'redirect_url' => $snap['redirect_url'] ?? null, 'token' => $snap['token'] ?? null];

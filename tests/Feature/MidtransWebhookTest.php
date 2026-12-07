@@ -9,6 +9,7 @@ use App\Models\Package;
 use App\Models\Payment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class MidtransWebhookTest extends TestCase
@@ -23,7 +24,7 @@ class MidtransWebhookTest extends TestCase
         config(['services.midtrans.is_production' => false]);
     }
 
-    private function makePayment(string $status = 'pending', ?string $transactionStatus = null): Payment
+    private function makePayment(string $status = 'pending'): Payment
     {
         $user = User::factory()->create(['phone' => '6281234567890', 'role' => 'customer']);
         $customer = Customer::create([
@@ -55,55 +56,36 @@ class MidtransWebhookTest extends TestCase
         ]);
     }
 
-    private function payload(Payment $payment, string $transactionStatus, string $statusCode, string $grossAmount, ?string $signature = null): array
+    private function fakeMidtransStatus(string $transactionStatus): void
     {
-        $orderId = $payment->midtrans_order_id;
-        $signature ??= hash('sha512', $orderId.$statusCode.$grossAmount.'SB-Mid-test-key');
-
-        return [
-            'order_id' => $orderId,
-            'status_code' => $statusCode,
-            'transaction_status' => $transactionStatus,
-            'gross_amount' => $grossAmount,
-            'signature_key' => $signature,
-        ];
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'transaction_status' => $transactionStatus,
+                'status_code' => '200',
+                'gross_amount' => '155500.00',
+            ], 200),
+        ]);
     }
 
-    public function test_webhook_signature_salah_ditolak(): void
+    private function payload(Payment $payment): array
     {
-        $payment = $this->makePayment();
-
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'capture', '200', '155500', 'signature-palsu',
-        ))->assertForbidden();
+        return ['order_id' => $payment->midtrans_order_id];
     }
 
     public function test_webhook_order_tidak_dikenal_404(): void
     {
-        $payment = $this->makePayment();
-        $payload = $this->payload($payment, 'capture', '200', '155500');
-        $payload['order_id'] = 'MT-UNKNOWN-0';
-        $payload['signature_key'] = hash('sha512', 'MT-UNKNOWN-0'.'200'.'155500'.'SB-Mid-test-key');
+        $this->fakeMidtransStatus('settlement');
 
-        $this->postJson(route('webhook.midtrans'), $payload)->assertNotFound();
+        $this->postJson(route('webhook.midtrans'), ['order_id' => 'MT-UNKNOWN-0'])
+            ->assertNotFound();
     }
 
-    public function test_webhook_nominal_tidak_cocok_ditolak(): void
+    public function test_webhook_verifikasi_status_ke_midtrans_lalu_lunas(): void
     {
         $payment = $this->makePayment();
+        $this->fakeMidtransStatus('settlement');
 
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'capture', '200', '150000',
-        ))->assertStatus(400);
-    }
-
-    public function test_webhook_sukses_pelunasan(): void
-    {
-        $payment = $this->makePayment();
-
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'capture', '200', '155500',
-        ))->assertOk();
+        $this->postJson(route('webhook.midtrans'), $this->payload($payment))->assertOk();
 
         $this->assertSame('success', $payment->fresh()->status);
         $this->assertNotNull($payment->fresh()->raw_payload);
@@ -112,22 +94,11 @@ class MidtransWebhookTest extends TestCase
         $this->assertSame(1, ActivityLog::where('action', 'payment_paid')->count());
     }
 
-    public function test_webhook_gross_amount_desimal_ala_midtrans_diterima(): void
-    {
-        $payment = $this->makePayment();
-
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'settlement', '200', '155500.00',
-        ))->assertOk();
-
-        $this->assertSame('success', $payment->fresh()->status);
-        $this->assertSame('paid', $payment->invoice->fresh()->status);
-    }
-
     public function test_webhook_idempotent_tidak_update_dua_kali(): void
     {
         $payment = $this->makePayment();
-        $payload = $this->payload($payment, 'settlement', '200', '155500');
+        $this->fakeMidtransStatus('settlement');
+        $payload = $this->payload($payment);
 
         $this->postJson(route('webhook.midtrans'), $payload)->assertOk();
         $paidAt = $payment->invoice->fresh()->paid_at;
@@ -140,10 +111,9 @@ class MidtransWebhookTest extends TestCase
     public function test_webhook_gagal_membuat_payment_failed(): void
     {
         $payment = $this->makePayment();
+        $this->fakeMidtransStatus('expire');
 
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'expire', '202', '155500',
-        ))->assertOk();
+        $this->postJson(route('webhook.midtrans'), $this->payload($payment))->assertOk();
 
         $this->assertSame('failed', $payment->fresh()->status);
         $this->assertSame('unpaid', $payment->invoice->fresh()->status);
@@ -153,10 +123,26 @@ class MidtransWebhookTest extends TestCase
     public function test_webhook_status_tidak_dikenal_tanpa_perubahan(): void
     {
         $payment = $this->makePayment();
+        $this->fakeMidtransStatus('pending');
 
-        $this->postJson(route('webhook.midtrans'), $this->payload(
-            $payment, 'pending', '201', '155500.00',
-        ))->assertOk();
+        $this->postJson(route('webhook.midtrans'), $this->payload($payment))->assertOk();
+
+        $this->assertSame('pending', $payment->fresh()->status);
+        $this->assertSame('unpaid', $payment->invoice->fresh()->status);
+        $this->assertSame(0, ActivityLog::count());
+    }
+
+    public function test_webhook_order_tidak_ada_di_midtrans_tanpa_perubahan(): void
+    {
+        $payment = $this->makePayment();
+        Http::fake([
+            'api.sandbox.midtrans.com/*' => Http::response([
+                'status_code' => '404',
+                'status_message' => 'Transaction doesn\'t exist.',
+            ], 200),
+        ]);
+
+        $this->postJson(route('webhook.midtrans'), $this->payload($payment))->assertOk();
 
         $this->assertSame('pending', $payment->fresh()->status);
         $this->assertSame('unpaid', $payment->invoice->fresh()->status);
