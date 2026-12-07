@@ -104,6 +104,7 @@
                                     <button
                                         type="button"
                                         wire:click="approve({{ $payment->id }})"
+                                        wire:target="approve({{ $payment->id }})"
                                         wire:loading.attr="disabled"
                                         class="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary disabled:opacity-50"
                                     >Setujui</button>
@@ -126,6 +127,7 @@
                                         <button
                                             type="button"
                                             wire:click="reject({{ $payment->id }})"
+                                            wire:target="reject({{ $payment->id }})"
                                             wire:loading.attr="disabled"
                                             class="mt-2 rounded-lg border border-danger/40 px-3 py-1.5 text-sm font-medium text-danger disabled:opacity-50"
                                         >Tolak pembayaran</button>
@@ -180,6 +182,7 @@
                             <button
                                 type="button"
                                 wire:click="approve({{ $payment->id }})"
+                                wire:target="approve({{ $payment->id }})"
                                 wire:loading.attr="disabled"
                                 class="min-h-11 flex-1 rounded-lg bg-primary px-3 text-sm font-medium text-on-primary disabled:opacity-50"
                             >Setujui</button>
@@ -202,6 +205,7 @@
                                 <button
                                     type="button"
                                     wire:click="reject({{ $payment->id }})"
+                                    wire:target="reject({{ $payment->id }})"
                                     wire:loading.attr="disabled"
                                     class="mt-2 min-h-11 w-full rounded-lg border border-danger/40 px-3 text-sm font-medium text-danger disabled:opacity-50"
                                 >Tolak pembayaran</button>
