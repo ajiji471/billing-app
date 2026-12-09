@@ -29,31 +29,32 @@
 
     {{-- KPI --}}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div class="rounded-xl border border-border bg-surface p-4">
+        <x-reveal delay="0" class="rounded-xl border border-border bg-surface p-4">
             <p class="text-xs text-muted">Pendapatan bulan ini</p>
             <p class="mt-2 text-lg font-semibold tabular-nums lg:text-2xl">{{ $rupiah($revenue) }}</p>
             <p class="mt-1 text-xs {{ $revenueDeltaPct !== null && $revenueDeltaPct >= 0 ? 'text-success' : 'text-danger' }}">
                 {{ $revenueDeltaPct !== null ? ($revenueDeltaPct >= 0 ? '+' : '').number_format($revenueDeltaPct, 1, ',', '.').'% vs bulan lalu' : 'Belum ada data bulan lalu' }}
             </p>
-        </div>
-        <div class="rounded-xl border border-border bg-surface p-4">
+        </x-reveal>
+        <x-reveal delay="80" class="rounded-xl border border-border bg-surface p-4">
             <p class="text-xs text-muted">Belum Bayar</p>
             <p class="mt-2 text-lg font-semibold tabular-nums lg:text-2xl">{{ $rupiah($outstanding) }}</p>
             <p class="mt-1 text-xs text-muted">{{ $unpaidCount }} tagihan belum dibayar</p>
-        </div>
-        <div class="rounded-xl border border-border bg-surface p-4">
+        </x-reveal>
+        <x-reveal delay="160" class="rounded-xl border border-border bg-surface p-4">
             <p class="text-xs text-muted">Pelanggan Aktif</p>
             <p class="mt-2 text-lg font-semibold tabular-nums lg:text-2xl">{{ $activeCount }}</p>
             <p class="mt-1 text-xs text-muted">+{{ $newThisMonth }} baru bulan ini</p>
-        </div>
-        <div class="rounded-xl border border-border bg-surface p-4">
+        </x-reveal>
+        <x-reveal delay="240" class="rounded-xl border border-border bg-surface p-4">
             <p class="text-xs text-muted">Menunggu Verifikasi</p>
             <p class="mt-2 text-lg font-semibold tabular-nums lg:text-2xl">{{ $pendingVerification }}</p>
             <p class="mt-1 text-xs text-muted">bukti transfer untuk direview</p>
-        </div>
+        </x-reveal>
     </div>
 
     {{-- Tagihan belum dibayar --}}
+    <x-reveal delay="0" class="block">
     <section class="rounded-xl border border-border bg-surface">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4">
             <div class="min-w-0">
@@ -100,9 +101,11 @@
             </ul>
         @endif
     </section>
+    </x-reveal>
 
     {{-- Menunggu verifikasi + sering telat --}}
     <div class="grid gap-6 lg:grid-cols-2">
+        <x-reveal delay="0" class="block">
         <section class="rounded-xl border border-border bg-surface">
             <div class="flex items-center justify-between gap-3 border-b border-border p-4">
                 <h2 class="font-semibold">Menunggu Verifikasi</h2>
@@ -128,7 +131,9 @@
                 </ul>
             @endif
         </section>
+        </x-reveal>
 
+        <x-reveal delay="0" class="block">
         <section class="rounded-xl border border-border bg-surface">
             <div class="border-b border-border p-4">
                 <h2 class="font-semibold">Sering Telat</h2>
@@ -150,5 +155,6 @@
                 </ul>
             @endif
         </section>
+        </x-reveal>
     </div>
 </div>

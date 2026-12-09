@@ -9,12 +9,14 @@
 @endphp
 
 <div class="space-y-4">
+    <x-reveal delay="0" class="block">
     <div>
         <h1 class="text-xl font-semibold">Tagihan</h1>
         <p class="text-sm text-muted">
             {{ $counts['this_month'] }} tagihan bulan ini &middot; {{ $rupiah($paidThisMonth) }} lunas bulan ini
         </p>
     </div>
+    </x-reveal>
 
     <input
         type="search"
@@ -25,6 +27,7 @@
     >
 
     {{-- Chip filter status --}}
+    <x-reveal delay="0" class="block">
     <div class="flex flex-wrap gap-2">
         @foreach ($filters as $value => $label)
             <button
@@ -36,6 +39,7 @@
             >{{ $label }} {{ $counts[$value] }}</button>
         @endforeach
     </div>
+    </x-reveal>
 
     @if ($invoices->isEmpty())
         <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
@@ -43,6 +47,7 @@
         </div>
     @else
         {{-- Desktop: tabel --}}
+        <x-reveal delay="0" class="block">
         <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
             <table class="w-full text-sm">
                 <thead>
@@ -86,8 +91,10 @@
                 </tbody>
             </table>
         </div>
+        </x-reveal>
 
         {{-- Mobile: kartu --}}
+        <x-reveal delay="0" class="block">
         <div class="grid gap-3 md:hidden">
             @foreach ($invoices as $invoice)
                 @php
@@ -121,6 +128,7 @@
                 </div>
             @endforeach
         </div>
+        </x-reveal>
 
         <div class="text-sm">
             {{ $invoices->links() }}

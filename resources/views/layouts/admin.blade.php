@@ -38,8 +38,9 @@
             @foreach ($menu as $item)
                 <a
                     href="{{ route($item['route']) }}"
+                    wire:navigate
                     wire:key="nav-{{ $item['route'] }}"
-                    class="flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 text-sm {{ request()->routeIs($item['match']) ? 'bg-primary/10 text-fg' : 'text-muted' }}"
+                    class="nav-link flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 text-sm transition-all duration-200 ease-out {{ request()->routeIs($item['match']) ? 'bg-primary/10 text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg' }}"
                     @if (request()->routeIs($item['match'])) aria-current="page" @endif
                 >
                     <svg class="size-[18px] shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
@@ -95,8 +96,9 @@
         ] as $item)
             <a
                 href="{{ route($item['route']) }}"
+                wire:navigate
                 wire:key="bottom-{{ $item['route'] }}"
-                class="flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] {{ request()->routeIs($item['match']) ? 'text-primary' : 'text-muted' }}"
+                class="flex min-h-11 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[10px] transition-colors duration-200 ease-out {{ request()->routeIs($item['match']) ? 'text-primary' : 'text-muted active:text-primary' }}"
                 @if (request()->routeIs($item['match'])) aria-current="page" @endif
             >
                 <svg class="size-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">

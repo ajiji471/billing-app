@@ -10,6 +10,7 @@
         ];
     @endphp
 
+    <x-reveal delay="0" class="block">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
             <h1 class="text-xl font-semibold">Verifikasi Pembayaran</h1>
@@ -21,6 +22,7 @@
             </p>
         </div>
     </div>
+    </x-reveal>
 
     @error('error')
         <div class="rounded-xl border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger">
@@ -35,6 +37,7 @@
     @endif
 
     {{-- Filter metode --}}
+    <x-reveal delay="0" class="block">
     <div class="flex flex-wrap gap-2">
         @foreach ($chips as $value => $label)
             <button
@@ -46,11 +49,13 @@
             >{{ $label }} {{ $value === 'semua' ? $total : ($methodCounts[$value] ?? 0) }}</button>
         @endforeach
     </div>
+    </x-reveal>
 
     @if ($queue->isEmpty())
         <x-empty-state title="Tidak ada bukti yang menunggu verifikasi." />
     @else
         {{-- Desktop: tabel --}}
+        <x-reveal delay="0" class="block">
         <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
             <table class="w-full text-sm">
                 <thead>
@@ -139,8 +144,10 @@
                 </tbody>
             </table>
         </div>
+        </x-reveal>
 
         {{-- Mobile: kartu --}}
+        <x-reveal delay="0" class="block">
         <div class="grid gap-3 md:hidden">
             @foreach ($queue as $payment)
                 @php
@@ -215,6 +222,7 @@
                 </div>
             @endforeach
         </div>
+        </x-reveal>
     @endif
 
     {{-- Card pop-up bukti transfer (tanpa pindah URL) --}}

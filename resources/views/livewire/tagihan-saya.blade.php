@@ -8,10 +8,12 @@
 @endphp
 
 <div class="space-y-4">
+    <x-reveal delay="0" class="block">
     <div>
         <h1 class="text-xl font-semibold">Halo, {{ auth()->user()->name }}</h1>
         <p class="text-sm text-muted">Tagihan langganan WiFi Anda.</p>
     </div>
+    </x-reveal>
 
     @if ($invoices->isEmpty())
         <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
@@ -19,6 +21,7 @@
         </div>
     @else
         {{-- Desktop: tabel --}}
+        <x-reveal delay="0" class="block">
         <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
             <table class="w-full text-sm">
                 <thead>
@@ -60,8 +63,10 @@
                 </tbody>
             </table>
         </div>
+        </x-reveal>
 
         {{-- Mobile: kartu --}}
+        <x-reveal delay="0" class="block">
         <div class="grid gap-3 md:hidden">
             @foreach ($invoices as $invoice)
                 @php
@@ -91,5 +96,6 @@
                 </div>
             @endforeach
         </div>
+        </x-reveal>
     @endif
 </div>

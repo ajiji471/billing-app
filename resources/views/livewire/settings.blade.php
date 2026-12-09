@@ -1,13 +1,16 @@
 <div class="space-y-6">
+    <x-reveal delay="0" class="block">
     <div>
         <h1 class="text-2xl font-semibold">Pengaturan</h1>
         <p class="mt-1 text-sm text-muted">Notifikasi WhatsApp tagihan.</p>
     </div>
+    </x-reveal>
 
     @if ($notice)
         <p class="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">{{ $notice }}</p>
     @endif
 
+    <x-reveal delay="0" class="block">
     <section class="rounded-xl border border-border bg-surface p-4">
         <h2 class="font-semibold">Notifikasi WhatsApp</h2>
         <p class="mt-1 text-sm text-muted">Pengingat tagihan terkirim otomatis tiap hari lewat cron (Fonnte).</p>
@@ -56,7 +59,9 @@
             </div>
         </form>
     </section>
+    </x-reveal>
 
+    <x-reveal delay="0" class="block">
     <section class="rounded-xl border border-border bg-surface p-4">
         <h2 class="font-semibold">Pengaturan Akun</h2>
         <p class="mt-1 text-sm text-muted">Nama dan nomor HP untuk login admin.</p>
@@ -89,7 +94,9 @@
             <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg">Simpan</button>
         </form>
     </section>
+    </x-reveal>
 
+    <x-reveal delay="0" class="block">
     <section class="rounded-xl border border-border bg-surface p-4">
         <h2 class="font-semibold">Kata Sandi</h2>
         <p class="mt-1 text-sm text-muted">Ganti kata sandi untuk login admin.</p>
@@ -134,4 +141,5 @@
             <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg">Simpan</button>
         </form>
     </section>
+    </x-reveal>
 </div>

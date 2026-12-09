@@ -12,9 +12,10 @@
 @endphp
 
 <div class="space-y-4">
-    <div class="flex items-start justify-between gap-3">
+    <x-reveal delay="0" class="block">
+    <div class="flex items-start justify-between gap-3 py-3">
         <div>
-            <h1 class="text-xl font-semibold">Pelanggan</h1>
+            <h1 class="text-xl font-semibold py-3">Pelanggan</h1>
             <p class="text-sm text-muted">
                 {{ $counts['active'] }} aktif &middot; {{ $counts['pending'] }} menunggu pemasangan &middot; {{ $counts['stopped'] }} berhenti
             </p>
@@ -28,6 +29,7 @@
             Tambah pelanggan
         </button>
     </div>
+    </x-reveal>
 
     @if ($notice)
         <div wire:key="notice" class="rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm text-success" role="status">{{ $notice }}</div>
@@ -47,6 +49,7 @@
     </div>
 
     {{-- Chip filter status --}}
+    <x-reveal delay="0" class="block">
     <div class="flex flex-wrap gap-2">
         @foreach ($filters as $value => $label)
             <button
@@ -58,6 +61,7 @@
             >{{ $label }} {{ $counts[$value] }}</button>
         @endforeach
     </div>
+    </x-reveal>
 
     @if ($customers->isEmpty())
         <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
@@ -65,6 +69,7 @@
         </div>
     @else
         {{-- Desktop: tabel --}}
+        <x-reveal delay="0" class="block">
         <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
             <table class="w-full text-sm">
                 <thead>
@@ -137,8 +142,10 @@
                 </tbody>
             </table>
         </div>
+        </x-reveal>
 
         {{-- Mobile: kartu --}}
+        <x-reveal delay="0" class="block">
         <div class="grid gap-3 md:hidden">
             @foreach ($customers as $customer)
                 @php $name = $customer->user?->name ?? 'Tanpa akun'; @endphp
@@ -196,6 +203,7 @@
                 </div>
             @endforeach
         </div>
+        </x-reveal>
 
         <div class="text-sm">
             {{ $customers->links() }}

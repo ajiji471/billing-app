@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Customer;
 use App\Models\Invoice;
+use App\Models\Package;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -44,7 +45,32 @@ class DashboardTest extends TestCase
             ->assertSee('1.250.000', false)
             ->assertSee('Andi Wijaya')
             ->assertSee('Sari Melati')
-            ->assertSee('Iwan Setiawan');
+            ->assertSee('Iwan Setiawan')
+            ->assertSee('x-intersect.once');
+
+        $html = (string) $this->actingAs($admin)->get('/dashboard')->getContent();
+        $this->assertSame(7, substr_count($html, 'x-intersect.once'));
+    }
+
+    public function test_all_admin_pages_render_with_scroll_reveal(): void
+    {
+        Package::create(['name' => 'Home 20 Mbps', 'speed' => '20 Mbps', 'price' => 200000]);
+
+        $admin = User::factory()->create(['role' => 'admin', 'phone' => '6281111111111']);
+
+        foreach ([
+            route('customers.index'),
+            route('packages.index'),
+            route('invoices.index'),
+            route('verify.index'),
+            route('pendaftaran.index'),
+            route('settings.index'),
+        ] as $url) {
+            $this->actingAs($admin)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('x-intersect.once');
+        }
     }
 
     public function test_dashboard_numbers_match_seed(): void

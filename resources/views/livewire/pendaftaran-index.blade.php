@@ -1,7 +1,8 @@
 <div class="space-y-4">
+    <x-reveal delay="0" class="block">
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="min-w-0">
-            <h1 class="text-xl font-semibold">Pendaftaran</h1>
+        <div class="min-w-0 py-3">
+            <h1 class="text-xl font-semibold py-3">Pendaftaran</h1>
             <p class="text-sm text-muted">Pendaftaran pelanggan baru dan statusnya.</p>
         </div>
     </div>
@@ -18,6 +19,7 @@
             >{{ $label }}</button>
         @endforeach
     </div>
+    </x-reveal>
 
     @if ($customers->isEmpty())
         <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
@@ -25,6 +27,7 @@
         </div>
     @else
         {{-- Desktop: tabel --}}
+        <x-reveal delay="0" class="block">
         <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
             <table class="w-full text-sm">
                 <thead>
@@ -58,8 +61,10 @@
                 </tbody>
             </table>
         </div>
+        </x-reveal>
 
         {{-- Mobile: kartu --}}
+        <x-reveal delay="0" class="block">
         <div class="grid gap-3 md:hidden">
             @foreach ($customers as $customer)
                 <div wire:key="card-{{ $customer->id }}"
@@ -77,6 +82,7 @@
                 </div>
             @endforeach
         </div>
+        </x-reveal>
 
         <div class="text-sm">
             {{ $customers->links() }}
