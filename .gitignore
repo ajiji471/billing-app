@@ -27,6 +27,8 @@ Homestead.yaml
 Thumbs.db
 
 # Dokumen harness & teknis — lokal saja, jangan di-upload
+# Mencakup .docs/plan/ (rencana implementasi), .docs/plan-ui/ (pecahan plan per halaman)
+# dan .docs/qa-*/ (laporan & progress QA) — semuanya info internal, dilarang bocor ke GitHub.
 .docs/
 
 # Qoder workspace local
