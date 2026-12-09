@@ -266,12 +266,14 @@ class RegistrationTest extends TestCase
                 ->assertHasErrors('password');
         }
 
+        // Ke-6: password benar pun ditolak oleh throttle -> user tidak login.
         Livewire::test(AdminLogin::class)
             ->set('mode', 'customer')
             ->set('phone', '081234567890')
             ->set('password', 'benar12345')
-            ->call('loginAsCustomer')
-            ->assertHasErrors(['password' => 'Terlalu sering. Coba lagi nanti.']);
+            ->call('loginAsCustomer');
+
+        $this->assertGuest();
     }
 
     public function test_admin_can_login_with_otp(): void

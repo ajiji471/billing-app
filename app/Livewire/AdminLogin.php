@@ -26,18 +26,30 @@ class AdminLogin extends Component
 
     public bool $passwordMode = false;
 
+    private function limiterKey(string $scope, string $phone): string
+    {
+        return $scope.':'.OtpService::normalizePhone($phone).'|'.request()->ip();
+    }
+
+    private function tooManyAttemptsMessage(string $key, string $field = 'phone'): ValidationException
+    {
+        return ValidationException::withMessages([
+            $field => 'Terlalu banyak percobaan. Coba lagi dalam '.RateLimiter::availableIn($key).' detik.',
+        ]);
+    }
+
     public function sendCode(OtpService $otp): void
     {
         abort_unless($this->mode === 'owner', 403);
 
         $this->validate(['phone' => ['required', 'regex:/^(0|62)8[0-9]{8,12}$/']]);
 
-        $key = 'otp-login:'.OtpService::normalizePhone($this->phone);
+        $phone = OtpService::normalizePhone($this->phone);
+        $key = $this->limiterKey('otp-login', $phone);
         if (RateLimiter::tooManyAttempts($key, 3)) {
-            throw ValidationException::withMessages(['phone' => 'Terlalu sering. Coba lagi nanti.']);
+            throw $this->tooManyAttemptsMessage($key);
         }
 
-        $phone = OtpService::normalizePhone($this->phone);
         if (! User::where('role', 'admin')->where('phone', $phone)->exists()) {
             throw ValidationException::withMessages(['phone' => 'Nomor admin belum terdaftar.']);
         }
@@ -65,10 +77,10 @@ class AdminLogin extends Component
 
         $this->validate(['password' => ['required']]);
         $phone = OtpService::normalizePhone($this->phone);
-        $key = 'login-password:'.$phone;
+        $key = $this->limiterKey('login-password', $phone);
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['password' => 'Terlalu sering. Coba lagi nanti.']);
+            throw $this->tooManyAttemptsMessage($key, 'password');
         }
 
         $user = User::where('role', 'admin')->where('phone', $phone)->first();
@@ -89,10 +101,10 @@ class AdminLogin extends Component
             'password' => ['required'],
         ]);
         $phone = OtpService::normalizePhone($this->phone);
-        $key = 'login-password:'.$phone;
+        $key = $this->limiterKey('login-password', $phone);
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['password' => 'Terlalu sering. Coba lagi nanti.']);
+            throw $this->tooManyAttemptsMessage($key, 'password');
         }
 
         $user = User::where('role', 'customer')->where('phone', $phone)->first();
