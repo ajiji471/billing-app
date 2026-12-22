@@ -66,29 +66,37 @@
                     </a>
                 </div>
 
-                {{-- hardcode: sinkron backend plan-24 --}}
-                <p class="mt-4 text-xs text-muted">Mulai Rp 100.000/bulan &middot; pemasangan oleh teknisi Arie Net</p>
+                @if ($packages->isNotEmpty())
+                    <p class="mt-4 text-xs text-muted">Mulai Rp {{ number_format($packages->first()->price, 0, ',', '.') }}/bulan &middot; pemasangan oleh teknisi Arie Net</p>
+                @endif
             </div>
 
-            {{-- hardcode: sinkron backend plan-24 --}}
             <div class="relative mx-auto max-w-6xl px-4 pb-14 sm:px-6">
                 <dl class="grid gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-3 sm:p-6">
                     <div class="flex flex-col-reverse gap-1 rounded-xl bg-surface-2 px-4 py-5 text-center">
                         <dt class="text-sm text-muted">Jumlah pelanggan aktif</dt>
-                        <dd class="text-3xl font-semibold tabular-nums">24 pelanggan</dd>
+                        <dd class="text-3xl font-semibold tabular-nums">{{ number_format($customerCount, 0, ',', '.') }} pelanggan</dd>
                     </div>
                     <div class="flex flex-col-reverse gap-1 rounded-xl bg-surface-2 px-4 py-5 text-center">
                         <dt class="text-sm text-muted">Penilaian bulan ini</dt>
                         <dd class="flex flex-col items-center gap-1.5 text-3xl font-semibold tabular-nums">
-                            <x-rating-stars :score="4.8" size="size-5" />
-                            <span>4,8 <span class="text-base font-normal text-muted">/ 5</span></span>
+                            @if ($summary['this_month_avg'] !== null)
+                                <x-rating-stars :score="$summary['this_month_avg']" size="size-5" />
+                                <span>{{ number_format($summary['this_month_avg'], 1, ',', '.') }} <span class="text-base font-normal text-muted">/ 5</span></span>
+                            @else
+                                <span class="text-base font-normal text-muted">Belum ada penilaian</span>
+                            @endif
                         </dd>
                     </div>
                     <div class="flex flex-col-reverse gap-1 rounded-xl bg-surface-2 px-4 py-5 text-center">
                         <dt class="text-sm text-muted">Penilaian selama ini</dt>
                         <dd class="flex flex-col items-center gap-1.5 text-3xl font-semibold tabular-nums">
-                            <x-rating-stars :score="4.7" size="size-5" />
-                            <span>4,7 <span class="text-base font-normal text-muted">/ 5</span></span>
+                            @if ($summary['overall_avg'] !== null)
+                                <x-rating-stars :score="$summary['overall_avg']" size="size-5" />
+                                <span>{{ number_format($summary['overall_avg'], 1, ',', '.') }} <span class="text-base font-normal text-muted">/ 5</span></span>
+                            @else
+                                <span class="text-base font-normal text-muted">Belum ada penilaian</span>
+                            @endif
                         </dd>
                     </div>
                 </dl>
@@ -100,36 +108,27 @@
             <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
                 <div class="mx-auto max-w-xl text-center sm:mx-0 sm:text-left">
                     <h2 class="text-2xl font-semibold sm:text-3xl">Pilih paket kecepatan</h2>
-                    <p class="mt-2 text-sm text-muted">Harga bulanan, sudah termasuk sewa perangkat. Cocok untuk 10–30 pelanggan rumahan.</p>
+                    <p class="mt-2 text-sm text-muted">Harga bulanan, sudah termasuk sewa perangkat. Pilih kecepatan sesuai kebutuhan rumah.</p>
                 </div>
 
-                {{-- hardcode: sinkron backend plan-24 --}}
                 <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    @php
-                        $packages = [
-                            ['name' => 'Family 10 Mbps', 'speed' => '10 Mbps', 'price' => 100000, 'note' => 'Browsing, chat, dan video ringan.'],
-                            ['name' => 'Home 20 Mbps', 'speed' => '20 Mbps', 'price' => 200000, 'note' => 'Streaming HD untuk satu keluarga.'],
-                            ['name' => 'Home 30 Mbps', 'speed' => '30 Mbps', 'price' => 250000, 'note' => 'Beberapa perangkat sekaligus.'],
-                            ['name' => 'Family 50 Mbps', 'speed' => '50 Mbps', 'price' => 250000, 'note' => 'Unduh besar dan WFH lancar.'],
-                        ];
-                    @endphp
-
-                    @foreach ($packages as $package)
-                        <article wire:key="package-{{ $loop->index }}"
+                    @forelse ($packages as $package)
+                        <article wire:key="package-{{ $package->id }}"
                                  class="flex flex-col items-center rounded-2xl border border-border bg-surface p-5 text-center sm:items-start sm:text-left">
-                            <h3 class="text-base font-semibold">{{ $package['name'] }}</h3>
-                            <p class="mt-1 text-sm text-muted">{{ $package['note'] }}</p>
+                            <h3 class="text-base font-semibold">{{ $package->name }}</h3>
                             <p class="mt-5 text-2xl font-semibold tabular-nums">
-                                Rp {{ number_format($package['price'], 0, ',', '.') }}
+                                Rp {{ number_format($package->price, 0, ',', '.') }}
                                 <span class="text-sm font-normal text-muted">/bulan</span>
                             </p>
-                            <p class="mt-1 text-xs text-muted">Kecepatan {{ $package['speed'] }}</p>
+                            <p class="mt-1 text-xs text-muted">Kecepatan {{ $package->speed }}</p>
                             <a href="{{ route('register') }}"
                                class="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-primary sm:w-auto">
                                 Langganan sekarang
                             </a>
                         </article>
-                    @endforeach
+                    @empty
+                        <p class="text-sm text-muted sm:col-span-2 lg:col-span-4">Paket belum tersedia.</p>
+                    @endforelse
                 </div>
             </div>
         </section>
@@ -141,23 +140,30 @@
                     <h2 class="text-2xl font-semibold sm:text-3xl">Kata pelanggan</h2>
                 </div>
 
-                {{-- hardcode: sinkron backend plan-24 --}}
                 <div class="mt-8 grid gap-4 sm:grid-cols-2">
                     <div class="rounded-2xl border border-border bg-surface p-5 text-center sm:text-left">
                         <p class="text-sm text-muted">Penilaian bulan ini</p>
-                        <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
-                            <x-rating-stars :score="4.8" size="size-6" />
-                            <span class="text-3xl font-semibold tabular-nums">4,8 <span class="text-base font-normal text-muted">/ 5</span></span>
-                        </div>
-                        <p class="mt-1 text-xs text-muted">dari 3 ulasan bulan ini</p>
+                        @if ($summary['this_month_avg'] !== null)
+                            <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
+                                <x-rating-stars :score="$summary['this_month_avg']" size="size-6" />
+                                <span class="text-3xl font-semibold tabular-nums">{{ number_format($summary['this_month_avg'], 1, ',', '.') }} <span class="text-base font-normal text-muted">/ 5</span></span>
+                            </div>
+                            <p class="mt-1 text-xs text-muted">dari {{ number_format($summary['this_month_count'], 0, ',', '.') }} ulasan bulan ini</p>
+                        @else
+                            <p class="mt-2 text-sm text-muted">Belum ada penilaian</p>
+                        @endif
                     </div>
                     <div class="rounded-2xl border border-border bg-surface p-5 text-center sm:text-left">
                         <p class="text-sm text-muted">Penilaian selama ini</p>
-                        <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
-                            <x-rating-stars :score="4.7" size="size-6" />
-                            <span class="text-3xl font-semibold tabular-nums">4,7 <span class="text-base font-normal text-muted">/ 5</span></span>
-                        </div>
-                        <p class="mt-1 text-xs text-muted">dari 12 ulasan</p>
+                        @if ($summary['overall_avg'] !== null)
+                            <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
+                                <x-rating-stars :score="$summary['overall_avg']" size="size-6" />
+                                <span class="text-3xl font-semibold tabular-nums">{{ number_format($summary['overall_avg'], 1, ',', '.') }} <span class="text-base font-normal text-muted">/ 5</span></span>
+                            </div>
+                            <p class="mt-1 text-xs text-muted">dari {{ number_format($summary['overall_count'], 0, ',', '.') }} ulasan</p>
+                        @else
+                            <p class="mt-2 text-sm text-muted">Belum ada penilaian</p>
+                        @endif
                     </div>
                 </div>
             </div>

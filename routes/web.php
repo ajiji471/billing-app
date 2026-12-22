@@ -15,7 +15,10 @@ use App\Livewire\Settings;
 use App\Livewire\TagihanIndex;
 use App\Livewire\TagihanSaya;
 use App\Livewire\VerifyPayments;
+use App\Models\Customer;
+use App\Models\Package;
 use App\Models\Payment;
+use App\Models\Rating;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -23,11 +26,18 @@ use Illuminate\Support\Facades\Storage;
 Route::get('/', function () {
     $user = auth()->user();
 
-    if (! $user) {
-        return view('landing');
+    if ($user) {
+        return redirect()->route($user->isAdmin() ? 'dashboard' : 'billing.my');
     }
 
-    return redirect()->route($user->isAdmin() ? 'dashboard' : 'billing.my');
+    return view('landing', [
+        'packages' => Package::query()
+            ->where('is_active', true)
+            ->orderBy('price')
+            ->get(['name', 'speed', 'price']),
+        'customerCount' => Customer::query()->where('status', 'active')->count(),
+        'summary' => Rating::summary(),
+    ]);
 })->name('home');
 
 Route::get('/login', AdminLogin::class)->name('login');
