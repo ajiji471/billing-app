@@ -21,7 +21,8 @@ class LandingTest extends TestCase
             ->assertSee('Family 50 Mbps')
             ->assertSee('Jumlah pelanggan aktif')
             ->assertSee('Penilaian bulan ini')
-            ->assertSee('Penilaian selama ini');
+            ->assertSee('Penilaian selama ini')
+            ->assertDontSee('Penilaian dikirim pelanggan setelah tagihannya lunas.');
     }
 
     public function test_landing_menautkan_cta_ke_pendaftaran_dan_login(): void

@@ -183,4 +183,12 @@ class RatingTest extends TestCase
             'overall_count' => 0,
         ], Rating::summary());
     }
+
+    public function test_bintang_rating_lima_berjejer_dengan_isian_setengah(): void
+    {
+        $html = $this->blade('<x-rating-stars :score="4.5" />');
+
+        $html->assertSee('width: 50%', false);
+        $html->assertSee('4,5 dari 5 bintang', false);
+    }
 }

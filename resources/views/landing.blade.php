@@ -15,7 +15,7 @@
                 <span class="flex size-9 items-center justify-center rounded-xl border border-border bg-surface p-1.5">
                     <img src="{{ asset('img/logo-arie-net-white.png') }}" alt="" class="h-full w-full object-contain">
                 </span>
-                <span class="text-sm font-semibold sm:text-base">Arie Net</span>
+                <span class="text-sm font-semibold whitespace-nowrap sm:text-base">Arie Net</span>
             </a>
 
             <nav class="hidden items-center gap-6 text-sm text-muted sm:flex" aria-label="Navigasi utama">
@@ -79,11 +79,17 @@
                     </div>
                     <div class="flex flex-col-reverse gap-1 rounded-xl bg-surface-2 px-4 py-5 text-center">
                         <dt class="text-sm text-muted">Penilaian bulan ini</dt>
-                        <dd class="text-3xl font-semibold tabular-nums">4,8 <span class="text-base font-normal text-muted">/ 5</span></dd>
+                        <dd class="flex flex-col items-center gap-1.5 text-3xl font-semibold tabular-nums">
+                            <x-rating-stars :score="4.8" size="size-5" />
+                            <span>4,8 <span class="text-base font-normal text-muted">/ 5</span></span>
+                        </dd>
                     </div>
                     <div class="flex flex-col-reverse gap-1 rounded-xl bg-surface-2 px-4 py-5 text-center">
                         <dt class="text-sm text-muted">Penilaian selama ini</dt>
-                        <dd class="text-3xl font-semibold tabular-nums">4,7 <span class="text-base font-normal text-muted">/ 5</span></dd>
+                        <dd class="flex flex-col items-center gap-1.5 text-3xl font-semibold tabular-nums">
+                            <x-rating-stars :score="4.7" size="size-5" />
+                            <span>4,7 <span class="text-base font-normal text-muted">/ 5</span></span>
+                        </dd>
                     </div>
                 </dl>
             </div>
@@ -92,7 +98,7 @@
         {{-- Paket --}}
         <section id="paket" class="border-t border-border bg-bg">
             <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-                <div class="max-w-xl">
+                <div class="mx-auto max-w-xl text-center sm:mx-0 sm:text-left">
                     <h2 class="text-2xl font-semibold sm:text-3xl">Pilih paket kecepatan</h2>
                     <p class="mt-2 text-sm text-muted">Harga bulanan, sudah termasuk sewa perangkat. Cocok untuk 10–30 pelanggan rumahan.</p>
                 </div>
@@ -110,7 +116,7 @@
 
                     @foreach ($packages as $package)
                         <article wire:key="package-{{ $loop->index }}"
-                                 class="flex flex-col rounded-2xl border border-border bg-surface p-5">
+                                 class="flex flex-col items-center rounded-2xl border border-border bg-surface p-5 text-center sm:items-start sm:text-left">
                             <h3 class="text-base font-semibold">{{ $package['name'] }}</h3>
                             <p class="mt-1 text-sm text-muted">{{ $package['note'] }}</p>
                             <p class="mt-5 text-2xl font-semibold tabular-nums">
@@ -119,7 +125,7 @@
                             </p>
                             <p class="mt-1 text-xs text-muted">Kecepatan {{ $package['speed'] }}</p>
                             <a href="{{ route('register') }}"
-                               class="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-primary">
+                               class="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-primary sm:w-auto">
                                 Langganan sekarang
                             </a>
                         </article>
@@ -131,23 +137,26 @@
         {{-- Penilaian pelanggan --}}
         <section id="penilaian" class="border-t border-border bg-surface/40">
             <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-                <div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <h2 class="text-2xl font-semibold sm:text-3xl">Kata pelanggan</h2>
-                        <p class="mt-2 text-sm text-muted">Penilaian dikirim pelanggan setelah tagihannya lunas.</p>
-                    </div>
+                <div class="text-center sm:text-left">
+                    <h2 class="text-2xl font-semibold sm:text-3xl">Kata pelanggan</h2>
                 </div>
 
                 {{-- hardcode: sinkron backend plan-24 --}}
                 <div class="mt-8 grid gap-4 sm:grid-cols-2">
-                    <div class="rounded-2xl border border-border bg-surface p-5">
+                    <div class="rounded-2xl border border-border bg-surface p-5 text-center sm:text-left">
                         <p class="text-sm text-muted">Penilaian bulan ini</p>
-                        <p class="mt-2 text-3xl font-semibold tabular-nums">4,8 <span class="text-base font-normal text-muted">/ 5</span></p>
+                        <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
+                            <x-rating-stars :score="4.8" size="size-6" />
+                            <span class="text-3xl font-semibold tabular-nums">4,8 <span class="text-base font-normal text-muted">/ 5</span></span>
+                        </div>
                         <p class="mt-1 text-xs text-muted">dari 3 ulasan bulan ini</p>
                     </div>
-                    <div class="rounded-2xl border border-border bg-surface p-5">
+                    <div class="rounded-2xl border border-border bg-surface p-5 text-center sm:text-left">
                         <p class="text-sm text-muted">Penilaian selama ini</p>
-                        <p class="mt-2 text-3xl font-semibold tabular-nums">4,7 <span class="text-base font-normal text-muted">/ 5</span></p>
+                        <div class="mt-2 flex items-center justify-center gap-2 sm:justify-start">
+                            <x-rating-stars :score="4.7" size="size-6" />
+                            <span class="text-3xl font-semibold tabular-nums">4,7 <span class="text-base font-normal text-muted">/ 5</span></span>
+                        </div>
                         <p class="mt-1 text-xs text-muted">dari 12 ulasan</p>
                     </div>
                 </div>

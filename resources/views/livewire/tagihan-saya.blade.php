@@ -72,11 +72,15 @@
                                     </a>
                                 @elseif ($invoice->status === 'paid' && ! $invoice->rating)
                                     <a href="{{ route('rating.create', $invoice) }}"
-                                       class="inline-flex min-h-10 items-center rounded-lg border border-primary/40 bg-primary/10 px-3 font-medium text-primary">
+                                       class="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 font-medium text-primary">
+                                        <x-star-icon class="size-4" />
                                         Beri penilaian
                                     </a>
                                 @elseif ($invoice->status === 'paid' && $invoice->rating)
-                                    <span class="text-xs text-muted">Sudah dinilai ({{ $invoice->rating->score }}/5)</span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <x-rating-stars :score="$invoice->rating->score" />
+                                        <span class="sr-only">Sudah dinilai ({{ $invoice->rating->score }}/5)</span>
+                                    </span>
                                 @endif
                             </td>
                         </tr>
@@ -115,11 +119,15 @@
                         </a>
                     @elseif ($invoice->status === 'paid' && ! $invoice->rating)
                         <a href="{{ route('rating.create', $invoice) }}"
-                           class="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg border border-primary/40 bg-primary/10 font-medium text-primary">
+                           class="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 font-medium text-primary">
+                            <x-star-icon class="size-4" />
                             Beri penilaian
                         </a>
                     @elseif ($invoice->status === 'paid' && $invoice->rating)
-                        <p class="mt-3 text-xs text-muted">Sudah dinilai ({{ $invoice->rating->score }}/5)</p>
+                        <p class="mt-3 flex items-center gap-2">
+                            <x-rating-stars :score="$invoice->rating->score" />
+                            <span class="sr-only">Sudah dinilai ({{ $invoice->rating->score }}/5)</span>
+                        </p>
                     @endif
                 </div>
             @endforeach

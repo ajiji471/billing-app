@@ -31,8 +31,8 @@
                             class="peer sr-only"
                             aria-label="{{ $value }} bintang"
                         >
-                        <span class="flex size-12 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-2 text-xl text-muted peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary">
-                            &#9733;
+                        <span class="flex size-12 cursor-pointer items-center justify-center rounded-xl border border-border bg-surface-2 text-muted peer-checked:border-primary peer-checked:bg-primary/10 peer-checked:text-warning peer-focus-visible:ring-2 peer-focus-visible:ring-primary">
+                            <x-star-icon class="size-7" />
                         </span>
                     </label>
                 @endforeach
