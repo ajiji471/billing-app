@@ -33,6 +33,7 @@ class BayarTagihan extends Component
             $invoice->customer->user_id === auth()->id() && in_array($invoice->customer->status, ['active', 'overdue'], true),
             403,
         );
+        abort_unless($invoice->isPublished(), 404);
 
         $this->invoice = $invoice;
 
@@ -58,6 +59,15 @@ class BayarTagihan extends Component
                     session()->flash('status', 'Gagal memeriksa status pembayaran. Gunakan tombol "Cek status pembayaran".');
                 }
             }
+
+            $invoice->refresh();
+
+            if ($invoice->status === 'paid' && ! $invoice->rating()->exists()) {
+                $this->redirect(route('rating.create', $invoice));
+
+                return;
+            }
+
             $this->redirect(route('billing.my'));
         }
     }
@@ -106,6 +116,12 @@ class BayarTagihan extends Component
             $before = $payment->fresh()->status;
             $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
             $after = $payment->fresh()->status;
+
+            if ($after === 'success' && $this->invoice->fresh()->status === 'paid' && ! $this->invoice->rating()->exists()) {
+                $this->redirect(route('rating.create', $this->invoice));
+
+                return;
+            }
 
             if ($flash || $before !== $after) {
                 $message = $before === $after

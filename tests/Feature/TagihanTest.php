@@ -56,6 +56,7 @@ class TagihanTest extends TestCase
             'due_date' => $dueDate ?? now()->addDays(7)->toDateString(),
             'status' => $status,
             'paid_at' => $paidAt ?? ($status === 'paid' ? now() : null),
+            'published_at' => now(),
         ]);
     }
 

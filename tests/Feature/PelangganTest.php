@@ -111,6 +111,7 @@ class PelangganTest extends TestCase
             'amount' => 200000,
             'due_date' => now()->subDays(3),
             'status' => 'unpaid',
+            'published_at' => now(),
         ]);
 
         Livewire::actingAs($this->admin())

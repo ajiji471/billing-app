@@ -9,12 +9,28 @@
 @endphp
 
 <div class="space-y-4">
+    @if (session('notice'))
+        <p class="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">{{ session('notice') }}</p>
+    @endif
+
     <x-reveal delay="0" class="block">
-    <div>
-        <h1 class="text-xl font-semibold">Tagihan</h1>
-        <p class="text-sm text-muted">
-            {{ $counts['this_month'] }} tagihan bulan ini &middot; {{ $rupiah($paidThisMonth) }} lunas bulan ini
-        </p>
+    <div class="flex flex-wrap items-end justify-between gap-3">
+        <div>
+            <h1 class="text-xl font-semibold">Tagihan</h1>
+            <p class="text-sm text-muted">
+                {{ $counts['this_month'] }} tagihan bulan ini &middot; {{ $rupiah($paidThisMonth) }} lunas bulan ini
+            </p>
+        </div>
+        <button
+            type="button"
+            wire:click="publishNow"
+            wire:confirm="Terbitkan semua tagihan yang belum terbit sekarang?"
+            wire:loading.attr="disabled"
+            @disabled($counts['unpublished'] === 0)
+            class="min-h-11 rounded-lg border border-primary/40 bg-primary/10 px-4 text-sm font-medium text-primary disabled:opacity-50"
+        >
+            Kirim sekarang ({{ $counts['unpublished'] }})
+        </button>
     </div>
     </x-reveal>
 
@@ -79,10 +95,15 @@
                             </td>
                             <td class="whitespace-nowrap px-4 py-3">{{ $invoice->customer?->package?->speed ?? $invoice->customer?->package?->name ?? '-' }}</td>
                             <td class="whitespace-nowrap px-4 py-3">
-                                <x-badge-status
-                                    :status="$overdue ? 'terlambat' : $invoice->status"
-                                    :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
-                                />
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <x-badge-status
+                                        :status="$overdue ? 'terlambat' : $invoice->status"
+                                        :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
+                                    />
+                                    @unless ($invoice->isPublished())
+                                        <x-badge-status status="stopped" label="Belum terbit" />
+                                    @endunless
+                                </div>
                             </td>
                             <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $invoice->period_start->format('M Y') }}</td>
                             <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ $rupiah($invoice->amount) }}</td>
@@ -113,10 +134,15 @@
                                 <p class="break-all text-xs text-muted">{{ $invoice->number }}</p>
                             </div>
                         </div>
-                        <x-badge-status
-                            :status="$overdue ? 'terlambat' : $invoice->status"
-                            :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
-                        />
+                        <div class="flex flex-wrap items-center justify-end gap-1.5">
+                            <x-badge-status
+                                :status="$overdue ? 'terlambat' : $invoice->status"
+                                :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
+                            />
+                            @unless ($invoice->isPublished())
+                                <x-badge-status status="stopped" label="Belum terbit" />
+                            @endunless
+                        </div>
                     </div>
                     <div class="mt-3 flex items-center justify-between gap-3 text-sm">
                         <span class="text-muted">{{ $invoice->customer?->package?->speed ?? $invoice->customer?->package?->name ?? '-' }}</span>

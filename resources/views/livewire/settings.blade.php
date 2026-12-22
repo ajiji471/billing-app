@@ -2,7 +2,7 @@
     <x-reveal delay="0" class="block">
     <div>
         <h1 class="text-2xl font-semibold">Pengaturan</h1>
-        <p class="mt-1 text-sm text-muted">Notifikasi WhatsApp tagihan.</p>
+        <p class="mt-1 text-sm text-muted">Notifikasi WhatsApp dan publikasi tagihan.</p>
     </div>
     </x-reveal>
 
@@ -57,6 +57,67 @@
                     Simpan
                 </button>
             </div>
+        </form>
+    </section>
+    </x-reveal>
+
+    <x-reveal delay="0" class="block">
+    <section class="rounded-xl border border-border bg-surface p-4">
+        <h2 class="font-semibold">Publikasi Tagihan</h2>
+        <p class="mt-1 text-sm text-muted">Tagihan yang belum terbit tidak terlihat dan tidak bisa dibayar pelanggan.</p>
+
+        <form wire:submit="savePublication" class="mt-4 space-y-4">
+            <fieldset>
+                <legend class="mb-1 text-sm font-medium">Mode publikasi</legend>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-bg px-3 text-sm">
+                        <input type="radio" wire:model.live="publishMode" value="manual" class="size-4 border-border bg-bg text-primary">
+                        Manual (kirim sendiri)
+                    </label>
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-border bg-bg px-3 text-sm">
+                        <input type="radio" wire:model.live="publishMode" value="terjadwal" class="size-4 border-border bg-bg text-primary">
+                        Terjadwal (otomatis)
+                    </label>
+                </div>
+                @error('publishMode') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </fieldset>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="publishDay" class="mb-1 block text-sm font-medium">Tanggal terbit</label>
+                    <input
+                        id="publishDay"
+                        type="number"
+                        min="1"
+                        max="28"
+                        wire:model="publishDay"
+                        @disabled($publishMode === 'manual')
+                        class="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-50"
+                    >
+                    <p class="mt-1 text-xs text-muted">Antara tanggal 1–28.</p>
+                    @error('publishDay') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="publishTime" class="mb-1 block text-sm font-medium">Jam terbit (WIB)</label>
+                    <input
+                        id="publishTime"
+                        type="time"
+                        wire:model="publishTime"
+                        @disabled($publishMode === 'manual')
+                        class="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-primary disabled:opacity-50"
+                    >
+                    @error('publishTime') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <p class="text-xs text-muted">
+                Mode terjadwal menerbitkan semua tagihan yang belum terbit pada atau setelah tanggal &amp; jam di atas.
+                Kirim manual lewat tombol "Kirim sekarang" di halaman Tagihan.
+            </p>
+
+            <button type="submit" class="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-bg">
+                Simpan publikasi
+            </button>
         </form>
     </section>
     </x-reveal>

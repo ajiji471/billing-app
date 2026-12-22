@@ -38,6 +38,7 @@ class WaReminderTest extends TestCase
             'amount' => 200000,
             'due_date' => now()->addDays(7)->toDateString(),
             'status' => $status,
+            'published_at' => now(),
         ]);
     }
 

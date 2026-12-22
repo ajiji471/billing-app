@@ -46,6 +46,7 @@ class VerifyPaymentTest extends TestCase
             'amount' => 150000,
             'due_date' => now()->addDays(10)->toDateString(),
             'status' => $status === 'pending_verification' ? 'pending_verification' : 'unpaid',
+            'published_at' => now(),
         ]);
 
         return Payment::create([

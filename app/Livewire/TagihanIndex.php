@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\LogActivity;
 use App\Models\Invoice;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -15,6 +16,24 @@ class TagihanIndex extends Component
 
     #[Url]
     public string $status = 'semua';
+
+    public function publishNow(): void
+    {
+        $unpublished = Invoice::whereNull('published_at')->get();
+
+        if ($unpublished->isEmpty()) {
+            session()->flash('notice', 'Tidak ada tagihan yang belum terbit.');
+
+            return;
+        }
+
+        foreach ($unpublished as $invoice) {
+            $invoice->update(['published_at' => now()]);
+            LogActivity::run(auth()->user(), 'invoice_published', $invoice, ['via' => 'manual']);
+        }
+
+        session()->flash('notice', $unpublished->count().' tagihan diterbitkan.');
+    }
 
     public function render()
     {
@@ -37,11 +56,13 @@ class TagihanIndex extends Component
             'unpaid' => (int) ($statusCounts['unpaid'] ?? 0),
             'overdue' => Invoice::where($overdue)->count(),
             'this_month' => Invoice::whereBetween('period_start', [$monthStart, $monthEnd])->count(),
+            'unpublished' => Invoice::whereNull('published_at')->count(),
         ];
 
         $invoices = Invoice::query()
             ->with(['customer.user', 'customer.package'])
             ->when($this->status === 'overdue', $overdue)
+            ->when($this->status === 'unpublished', fn ($query) => $query->whereNull('published_at'))
             ->when(in_array($this->status, ['paid', 'pending_verification', 'unpaid'], true), fn ($query) => $query->where('status', $this->status))
             ->when($this->status === 'this_month', fn ($query) => $query->whereBetween('period_start', [$monthStart, $monthEnd]))
             ->when(trim($this->search) !== '', function ($query) {
@@ -69,6 +90,7 @@ class TagihanIndex extends Component
                 'unpaid' => 'Belum bayar',
                 'overdue' => 'Menunggak',
                 'this_month' => 'Bulan ini',
+                'unpublished' => 'Belum terbit',
             ],
         ]);
     }

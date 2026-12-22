@@ -20,6 +20,12 @@ class Settings extends Component
 
     public bool $remindersEnabled = true;
 
+    public string $publishMode = 'manual';
+
+    public int $publishDay = 1;
+
+    public string $publishTime = '08:00';
+
     public ?string $notice = null;
 
     public string $name = '';
@@ -37,6 +43,9 @@ class Settings extends Component
         $this->template = (string) (Setting::get('wa_template_tagihan') ?? TemplateRenderer::DEFAULT_TEMPLATE);
         $this->sendTime = (string) (Setting::get('wa_send_time', '08:00') ?: '08:00');
         $this->remindersEnabled = Setting::get('wa_reminders_enabled', '1') === '1';
+        $this->publishMode = (string) (Setting::get('invoice_publish_mode', 'manual') ?: 'manual');
+        $this->publishDay = (int) (Setting::get('invoice_publish_day', '1') ?: '1');
+        $this->publishTime = (string) (Setting::get('invoice_publish_time', '08:00') ?: '08:00');
 
         $this->name = (string) auth()->user()->name;
         $this->phone = (string) auth()->user()->phone;
@@ -54,6 +63,28 @@ class Settings extends Component
         Setting::updateOrCreate(['key' => 'wa_reminders_enabled'], ['value' => $this->remindersEnabled ? '1' : '0']);
 
         $this->notice = 'Pengaturan notifikasi WhatsApp disimpan.';
+    }
+
+    public function savePublication(): void
+    {
+        $this->validate([
+            'publishMode' => ['required', 'in:terjadwal,manual'],
+            'publishDay' => ['required', 'integer', 'between:1,28'],
+            'publishTime' => ['required', 'date_format:H:i'],
+        ], [
+            'publishMode.required' => 'Pilih mode publikasi tagihan.',
+            'publishMode.in' => 'Mode publikasi tidak dikenal.',
+            'publishDay.required' => 'Tanggal terbit wajib diisi.',
+            'publishDay.between' => 'Tanggal terbit harus antara 1 sampai 28.',
+            'publishTime.required' => 'Jam terbit wajib diisi.',
+            'publishTime.date_format' => 'Format jam terbit tidak valid.',
+        ]);
+
+        Setting::updateOrCreate(['key' => 'invoice_publish_mode'], ['value' => $this->publishMode]);
+        Setting::updateOrCreate(['key' => 'invoice_publish_day'], ['value' => (string) $this->publishDay]);
+        Setting::updateOrCreate(['key' => 'invoice_publish_time'], ['value' => $this->publishTime]);
+
+        $this->notice = 'Pengaturan publikasi tagihan disimpan.';
     }
 
     public function saveProfile(): void

@@ -3,61 +3,89 @@
 namespace App\Livewire;
 
 use App\Models\Customer;
-use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\Billing\PaymentService;
 use App\Services\Midtrans\MidtransService;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('layouts.customer')]
 class TagihanSaya extends Component
 {
-    private const MAX_SYNC_PER_PAGE = 10;
+    private const MAX_SYNC_PER_CLICK = 5;
 
-    public function render(MidtransService $midtrans, PaymentService $service)
+    public function refreshStatus(MidtransService $midtrans, PaymentService $service): void
     {
-        $customer = auth()->user()->customers()->whereIn('status', ['active', 'overdue'])->first();
+        $customer = $this->customer();
 
-        if ($customer) {
-            $this->syncPendingMidtrans($customer, $midtrans, $service);
+        if (! $customer) {
+            return;
         }
 
-        $invoices = $customer
-            ? $customer->invoices()
-                ->with('payments')
-                ->orderByDesc('period_start')
-                ->orderBy('due_date')
-                ->get()
-            : collect();
+        $changed = 0;
+        $ratedInvoice = null;
+
+        foreach ($this->pendingPayments($customer) as $payment) {
+            try {
+                $status = $midtrans->getStatus($payment->midtrans_order_id);
+                $before = $payment->status;
+                $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
+
+                if ($payment->fresh()->status !== $before) {
+                    $changed++;
+                }
+
+                $invoice = $payment->invoice()->first();
+
+                if ($invoice && $invoice->status === 'paid' && ! $invoice->rating()->exists()) {
+                    $ratedInvoice = $invoice;
+                }
+            } catch (\Throwable) {
+                // biarkan pending; cek manual tetap tersedia di halaman bayar
+            }
+        }
+
+        if ($ratedInvoice) {
+            $this->redirect(route('rating.create', $ratedInvoice));
+
+            return;
+        }
+
+        session()->flash('status', $changed > 0
+            ? $changed.' status pembayaran diperbarui.'
+            : 'Belum ada perubahan status pembayaran.');
+    }
+
+    public function render()
+    {
+        $customer = $this->customer();
 
         return view('livewire.tagihan-saya', [
-            'invoices' => $invoices,
+            'invoices' => $customer
+                ? $customer->invoices()->published()->with('rating')->orderByDesc('period_start')->orderBy('due_date')->paginate(10)
+                : null,
+            'hasPendingPayment' => $customer ? $this->pendingPayments($customer)->isNotEmpty() : false,
         ]);
     }
 
-    /**
-     * Webhook tak sampai di dev/lokal; sinkronkan status resmi Midtrans
-     * untuk payment pending milik invoice yang masih unpaid.
-     */
-    private function syncPendingMidtrans(Customer $customer, MidtransService $midtrans, PaymentService $service): void
+    private function customer(): ?Customer
     {
-        $payments = Payment::query()
+        return auth()->user()->customers()->whereIn('status', ['active', 'overdue'])->first();
+    }
+
+    /**
+     * @return Collection<int, Payment>
+     */
+    private function pendingPayments(Customer $customer)
+    {
+        return Payment::query()
             ->where('method', 'midtrans')
             ->where('status', 'pending')
-            ->whereHas('invoice', fn ($q) => $q
+            ->whereHas('invoice', fn ($query) => $query
                 ->where('customer_id', $customer->id)
                 ->where('status', 'unpaid'))
-            ->limit(self::MAX_SYNC_PER_PAGE)
+            ->limit(self::MAX_SYNC_PER_CLICK)
             ->get();
-
-        foreach ($payments as $payment) {
-            try {
-                $status = $midtrans->getStatus($payment->midtrans_order_id);
-                $service->handleStatus($payment, (string) ($status['transaction_status'] ?? ''), json_encode($status));
-            } catch (\Throwable) {
-                // cek status manual tetap tersedia di halaman bayar
-            }
-        }
     }
 }

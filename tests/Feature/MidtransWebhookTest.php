@@ -43,6 +43,7 @@ class MidtransWebhookTest extends TestCase
             'amount' => 150000,
             'due_date' => now()->addDays(10)->toDateString(),
             'status' => 'unpaid',
+            'published_at' => now(),
         ]);
 
         return Payment::create([

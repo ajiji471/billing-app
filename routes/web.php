@@ -3,6 +3,7 @@
 use App\Http\Controllers\MidtransWebhookController;
 use App\Livewire\AdminLogin;
 use App\Livewire\BayarTagihan;
+use App\Livewire\BeriPenilaian;
 use App\Livewire\Dashboard;
 use App\Livewire\KonfirmasiPemasangan;
 use App\Livewire\PaketIndex;
@@ -23,7 +24,7 @@ Route::get('/', function () {
     $user = auth()->user();
 
     if (! $user) {
-        return redirect()->route('login');
+        return view('landing');
     }
 
     return redirect()->route($user->isAdmin() ? 'dashboard' : 'billing.my');
@@ -63,4 +64,5 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'role:customer'])->group(function () {
     Route::get('/tagihan-saya', TagihanSaya::class)->name('billing.my');
     Route::get('/tagihan/{invoice}/bayar', BayarTagihan::class)->name('invoices.pay');
+    Route::get('/tagihan/{invoice}/rating', BeriPenilaian::class)->name('rating.create');
 });

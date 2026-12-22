@@ -15,7 +15,21 @@
     </div>
     </x-reveal>
 
-    @if ($invoices->isEmpty())
+    @if ($status = session('status'))
+        <p class="rounded-lg border border-success/30 bg-success/10 px-4 py-3 text-sm text-success">{{ $status }}</p>
+    @endif
+
+    @if ($hasPendingPayment)
+        <div class="flex items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+            <p class="text-sm text-muted">Ada pembayaran Midtrans yang belum dikonfirmasi.</p>
+            <button type="button" wire:click="refreshStatus" wire:loading.attr="disabled"
+                    class="min-h-11 shrink-0 rounded-lg border border-border px-3 text-sm">
+                Segarkan status
+            </button>
+        </div>
+    @endif
+
+    @if (! $invoices || $invoices->isEmpty())
         <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
             <p class="text-sm text-muted">Belum ada tagihan.</p>
         </div>
@@ -56,6 +70,13 @@
                                        class="inline-flex min-h-10 items-center rounded-lg bg-primary px-3 font-medium text-on-primary">
                                         Bayar
                                     </a>
+                                @elseif ($invoice->status === 'paid' && ! $invoice->rating)
+                                    <a href="{{ route('rating.create', $invoice) }}"
+                                       class="inline-flex min-h-10 items-center rounded-lg border border-primary/40 bg-primary/10 px-3 font-medium text-primary">
+                                        Beri penilaian
+                                    </a>
+                                @elseif ($invoice->status === 'paid' && $invoice->rating)
+                                    <span class="text-xs text-muted">Sudah dinilai ({{ $invoice->rating->score }}/5)</span>
                                 @endif
                             </td>
                         </tr>
@@ -92,10 +113,19 @@
                            class="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg bg-primary font-medium text-on-primary">
                             Bayar sekarang
                         </a>
+                    @elseif ($invoice->status === 'paid' && ! $invoice->rating)
+                        <a href="{{ route('rating.create', $invoice) }}"
+                           class="mt-3 flex min-h-11 w-full items-center justify-center rounded-lg border border-primary/40 bg-primary/10 font-medium text-primary">
+                            Beri penilaian
+                        </a>
+                    @elseif ($invoice->status === 'paid' && $invoice->rating)
+                        <p class="mt-3 text-xs text-muted">Sudah dinilai ({{ $invoice->rating->score }}/5)</p>
                     @endif
                 </div>
             @endforeach
         </div>
         </x-reveal>
+
+        <div class="text-sm">{{ $invoices->links() }}</div>
     @endif
 </div>
