@@ -38,115 +38,74 @@
         <div wire:key="error" class="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger" role="alert">{{ $error }}</div>
     @endif
 
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <input
-            type="search"
-            wire:model.live.debounce.300ms="search"
-            placeholder="Cari nama atau nomor WA..."
-            aria-label="Cari pelanggan"
-            class="h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-fg placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary focus:outline-none sm:max-w-xs"
-        >
-    </div>
-
-    {{-- Chip filter status --}}
-    <x-reveal delay="0" class="block">
-    <div class="flex flex-wrap gap-2">
-        @foreach ($filters as $value => $label)
-            <button
-                type="button"
-                wire:click="$set('status', '{{ $value }}')"
-                wire:key="filter-{{ $value }}"
-                class="rounded-full border px-3 py-1.5 text-sm {{ $status === $value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted' }}"
-                @if ($status === $value) aria-current="true" @endif
-            >{{ $label }} {{ $counts[$value] }}</button>
+    <x-data-table
+        :rows="$customers"
+        :columns="['PELANGGAN', 'PAKET', 'STATUS', 'MULAI', 'BIAYA BULANAN', ['label' => 'AKSI', 'align' => 'right']]"
+        search-placeholder="Cari nama atau nomor WA..."
+        :filters="$filters"
+        filter-model="status"
+        :active-filter="$status"
+        :counts="$counts"
+        empty-text="Tidak ada pelanggan dengan filter ini."
+    >
+        @foreach ($customers as $customer)
+            @php $name = $customer->user?->name ?? 'Tanpa akun'; @endphp
+            <tr wire:key="customer-{{ $customer->id }}" class="hover:bg-surface-2">
+                <td class="px-4 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">
+                            {{ $initials($name) }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate font-medium">{{ $name }}</p>
+                            <p class="whitespace-nowrap text-xs text-muted tabular-nums">WA {{ $customer->phone ?? '-' }}</p>
+                        </div>
+                    </div>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">{{ $customer->package?->speed ?? $customer->package?->name ?? '-' }}</td>
+                <td class="whitespace-nowrap px-4 py-3">
+                    <x-badge-status :status="$customer->status" :label="$labels[$customer->status] ?? null" />
+                </td>
+                <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $customer->start_date?->format('M Y') ?? '-' }}</td>
+                <td class="whitespace-nowrap px-4 py-3 tabular-nums">{{ $rupiah((int) ($customer->package?->price ?? 0)) }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right">
+                    <div class="inline-flex items-center gap-1">
+                        @if ($customer->phone)
+                            <a href="https://wa.me/{{ $customer->phone }}"
+                               target="_blank" rel="noopener"
+                               class="inline-flex min-h-11 items-center px-1 text-primary hover:underline">
+                                WA
+                            </a>
+                        @endif
+                        <div class="relative">
+                            <button
+                                type="button"
+                                wire:click="toggleMenu({{ $customer->id }})"
+                                aria-label="Aksi {{ $name }}"
+                                aria-expanded="{{ $menuOpen === $customer->id ? 'true' : 'false' }}"
+                                class="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5" aria-hidden="true"><path d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" /></svg>
+                            </button>
+                            @if ($menuOpen === $customer->id)
+                                <div wire:key="menu-desktop-{{ $customer->id }}" class="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-border bg-surface py-1 shadow-xl">
+                                    <button type="button" wire:click="openEdit({{ $customer->id }})" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-primary hover:bg-surface-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" /><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" /></svg>
+                                        Edit
+                                    </button>
+                                    <button type="button" wire:click="askDelete({{ $customer->id }})" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger hover:bg-surface-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" /></svg>
+                                        Hapus
+                                    </button>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                </td>
+            </tr>
         @endforeach
-    </div>
-    </x-reveal>
 
-    @if ($customers->isEmpty())
-        <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
-            <p class="text-sm text-muted">Tidak ada pelanggan dengan filter ini.</p>
-        </div>
-    @else
-        {{-- Desktop: tabel --}}
-        <x-reveal delay="0" class="block">
-        <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-border text-left text-xs tracking-wider text-muted">
-                        <th class="px-4 py-3 font-medium">PELANGGAN</th>
-                        <th class="px-4 py-3 font-medium">PAKET</th>
-                        <th class="px-4 py-3 font-medium">STATUS</th>
-                        <th class="px-4 py-3 font-medium">MULAI</th>
-                        <th class="px-4 py-3 font-medium">BIAYA BULANAN</th>
-                        <th class="px-4 py-3 text-right font-medium">AKSI</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @foreach ($customers as $customer)
-                        @php $name = $customer->user?->name ?? 'Tanpa akun'; @endphp
-                        <tr wire:key="customer-{{ $customer->id }}" class="hover:bg-surface-2">
-                            <td class="px-4 py-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">
-                                        {{ $initials($name) }}
-                                    </span>
-                                    <div class="min-w-0">
-                                        <p class="truncate font-medium">{{ $name }}</p>
-                                        <p class="whitespace-nowrap text-xs text-muted tabular-nums">WA {{ $customer->phone ?? '-' }}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3">{{ $customer->package?->speed ?? $customer->package?->name ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-4 py-3">
-                                <x-badge-status :status="$customer->status" :label="$labels[$customer->status] ?? null" />
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $customer->start_date?->format('M Y') ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 tabular-nums">{{ $rupiah((int) ($customer->package?->price ?? 0)) }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right">
-                                <div class="inline-flex items-center gap-1">
-                                    @if ($customer->phone)
-                                        <a href="https://wa.me/{{ $customer->phone }}"
-                                           target="_blank" rel="noopener"
-                                           class="inline-flex min-h-11 items-center px-1 text-primary hover:underline">
-                                            WA
-                                        </a>
-                                    @endif
-                                    <div class="relative">
-                                        <button
-                                            type="button"
-                                            wire:click="toggleMenu({{ $customer->id }})"
-                                            aria-label="Aksi {{ $name }}"
-                                            aria-expanded="{{ $menuOpen === $customer->id ? 'true' : 'false' }}"
-                                            class="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg focus-visible:ring-2 focus-visible:ring-primary focus:outline-none"
-                                        >
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-5" aria-hidden="true"><path d="M3 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM8.5 10a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0ZM15.5 8.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z" /></svg>
-                                        </button>
-                                        @if ($menuOpen === $customer->id)
-                                            <div wire:key="menu-desktop-{{ $customer->id }}" class="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-border bg-surface py-1 shadow-xl">
-                                                <button type="button" wire:click="openEdit({{ $customer->id }})" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-primary hover:bg-surface-2">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path d="m5.433 13.917 1.262-3.155A4 4 0 0 1 7.58 9.42l6.92-6.918a2.121 2.121 0 0 1 3 3l-6.92 6.918c-.383.383-.84.685-1.343.886l-3.154 1.262a.5.5 0 0 1-.65-.65Z" /><path d="M3.5 5.75c0-.69.56-1.25 1.25-1.25H10A.75.75 0 0 0 10 3H4.75A2.75 2.75 0 0 0 2 5.75v9.5A2.75 2.75 0 0 0 4.75 18h9.5A2.75 2.75 0 0 0 17 15.25V10a.75.75 0 0 0-1.5 0v5.25c0 .69-.56 1.25-1.25 1.25h-9.5c-.69 0-1.25-.56-1.25-1.25v-9.5Z" /></svg>
-                                                    Edit
-                                                </button>
-                                                <button type="button" wire:click="askDelete({{ $customer->id }})" class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-danger hover:bg-surface-2">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4" aria-hidden="true"><path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z" clip-rule="evenodd" /></svg>
-                                                    Hapus
-                                                </button>
-                                            </div>
-                                        @endif
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        </x-reveal>
-
-        {{-- Mobile: kartu --}}
-        <x-reveal delay="0" class="block">
-        <div class="grid gap-3 md:hidden">
+        <x-slot:cards>
             @foreach ($customers as $customer)
                 @php $name = $customer->user?->name ?? 'Tanpa akun'; @endphp
                 <div wire:key="card-{{ $customer->id }}"
@@ -202,13 +161,8 @@
                     @endif
                 </div>
             @endforeach
-        </div>
-        </x-reveal>
-
-        <div class="text-sm">
-            {{ $customers->links() }}
-        </div>
-    @endif
+        </x-slot:cards>
+    </x-data-table>
 
     {{-- Modal form tambah/edit --}}
     <div>

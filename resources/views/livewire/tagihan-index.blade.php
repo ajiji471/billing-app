@@ -34,89 +34,51 @@
     </div>
     </x-reveal>
 
-    <input
-        type="search"
-        wire:model.live.debounce.300ms="search"
-        placeholder="Cari nomor invoice atau nama pelanggan..."
-        aria-label="Cari tagihan"
-        class="h-11 w-full rounded-lg border border-border bg-surface-2 px-3 text-sm text-fg placeholder:text-muted focus-visible:ring-2 focus-visible:ring-primary focus:outline-none sm:max-w-sm"
+    <x-data-table
+        :rows="$invoices"
+        :columns="['PELANGGAN', 'PAKET', 'STATUS', 'PERIODE', ['label' => 'NOMINAL', 'align' => 'right']]"
+        search-placeholder="Cari nomor invoice atau nama pelanggan..."
+        :filters="$filters"
+        filter-model="status"
+        :active-filter="$status"
+        :counts="$counts"
+        empty-text="Tidak ada tagihan dengan filter ini."
     >
-
-    {{-- Chip filter status --}}
-    <x-reveal delay="0" class="block">
-    <div class="flex flex-wrap gap-2">
-        @foreach ($filters as $value => $label)
-            <button
-                type="button"
-                wire:click="$set('status', '{{ $value }}')"
-                wire:key="filter-{{ $value }}"
-                class="min-h-11 rounded-full border px-3 py-1.5 text-sm {{ $status === $value ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted' }}"
-                @if ($status === $value) aria-current="true" @endif
-            >{{ $label }} {{ $counts[$value] }}</button>
+        @foreach ($invoices as $invoice)
+            @php
+                $name = $invoice->customer?->user?->name ?? 'Tanpa nama';
+                $overdue = $invoice->status === 'unpaid' && $invoice->due_date->lt(today());
+            @endphp
+            <tr wire:key="invoice-{{ $invoice->id }}" class="hover:bg-surface-2">
+                <td class="px-4 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">
+                            {{ $initials($name) }}
+                        </span>
+                        <div class="min-w-0">
+                            <p class="truncate font-medium">{{ $name }}</p>
+                            <p class="truncate text-xs text-muted tabular-nums" title="{{ $invoice->number }}">{{ $invoice->number }}</p>
+                        </div>
+                    </div>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3">{{ $invoice->customer?->package?->speed ?? $invoice->customer?->package?->name ?? '-' }}</td>
+                <td class="whitespace-nowrap px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <x-badge-status
+                            :status="$overdue ? 'terlambat' : $invoice->status"
+                            :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
+                        />
+                        @unless ($invoice->isPublished())
+                            <x-badge-status status="stopped" label="Belum terbit" />
+                        @endunless
+                    </div>
+                </td>
+                <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $invoice->period_start->format('M Y') }}</td>
+                <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ $rupiah($invoice->amount) }}</td>
+            </tr>
         @endforeach
-    </div>
-    </x-reveal>
 
-    @if ($invoices->isEmpty())
-        <div class="rounded-xl border border-border bg-surface px-4 py-10 text-center">
-            <p class="text-sm text-muted">Tidak ada tagihan dengan filter ini.</p>
-        </div>
-    @else
-        {{-- Desktop: tabel --}}
-        <x-reveal delay="0" class="block">
-        <div class="hidden overflow-x-auto rounded-xl border border-border bg-surface md:block">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-border text-left text-xs tracking-wider text-muted">
-                        <th class="px-4 py-3 font-medium">PELANGGAN</th>
-                        <th class="px-4 py-3 font-medium">PAKET</th>
-                        <th class="px-4 py-3 font-medium">STATUS</th>
-                        <th class="px-4 py-3 font-medium">PERIODE</th>
-                        <th class="px-4 py-3 text-right font-medium">NOMINAL</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-border">
-                    @foreach ($invoices as $invoice)
-                        @php
-                            $name = $invoice->customer?->user?->name ?? 'Tanpa nama';
-                            $overdue = $invoice->status === 'unpaid' && $invoice->due_date->lt(today());
-                        @endphp
-                        <tr wire:key="invoice-{{ $invoice->id }}" class="hover:bg-surface-2">
-                            <td class="px-4 py-3">
-                                <div class="flex min-w-0 items-center gap-3">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold">
-                                        {{ $initials($name) }}
-                                    </span>
-                                    <div class="min-w-0">
-                                        <p class="truncate font-medium">{{ $name }}</p>
-                                        <p class="truncate text-xs text-muted tabular-nums" title="{{ $invoice->number }}">{{ $invoice->number }}</p>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3">{{ $invoice->customer?->package?->speed ?? $invoice->customer?->package?->name ?? '-' }}</td>
-                            <td class="whitespace-nowrap px-4 py-3">
-                                <div class="flex flex-wrap items-center gap-1.5">
-                                    <x-badge-status
-                                        :status="$overdue ? 'terlambat' : $invoice->status"
-                                        :label="$overdue ? 'Menunggak' : ($labels[$invoice->status] ?? $invoice->status)"
-                                    />
-                                    @unless ($invoice->isPublished())
-                                        <x-badge-status status="stopped" label="Belum terbit" />
-                                    @endunless
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-3 text-muted">{{ $invoice->period_start->format('M Y') }}</td>
-                            <td class="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{{ $rupiah($invoice->amount) }}</td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
-        </x-reveal>
-
-        {{-- Mobile: kartu --}}
-        <x-reveal delay="0" class="block">
-        <div class="grid gap-3 md:hidden">
+        <x-slot:cards>
             @foreach ($invoices as $invoice)
                 @php
                     $name = $invoice->customer?->user?->name ?? 'Tanpa nama';
@@ -153,11 +115,6 @@
                     </p>
                 </div>
             @endforeach
-        </div>
-        </x-reveal>
-
-        <div class="text-sm">
-            {{ $invoices->links() }}
-        </div>
-    @endif
+        </x-slot:cards>
+    </x-data-table>
 </div>
